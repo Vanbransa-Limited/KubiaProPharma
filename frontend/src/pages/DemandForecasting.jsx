@@ -1,0 +1,334 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import PageHeader from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Brain, TrendingUp, Package, AlertTriangle, RefreshCw, Sparkles, ShoppingCart, DollarSign } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { useToast } from "@/components/ui/use-toast";
+import moment from "moment";
+
+export default function DemandForecasting() {
+  const [sales, setSales] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [forecast, setForecast] = useState(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [s, p] = await Promise.all([
+          base44.entities.Sale.list("-created_date", 500),
+          base44.entities.Product.filter({ status: "active" }),
+        ]);
+        setSales(s);
+        setProducts(p);
+      } catch (e) {
+        toast({ title: "Error", description: e.message, variant: "destructive" });
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const runForecast = async () => {
+    setAnalyzing(true);
+    try {
+      // Build per-product sales summary for last 30 days
+      const thirtyDaysAgo = moment().subtract(30, "days");
+      const productSalesMap = {};
+
+      sales.forEach((sale) => {
+        if (!moment(sale.created_date).isAfter(thirtyDaysAgo)) return;
+        (sale.items || []).forEach((item) => {
+          if (!item.product_id) return;
+          if (!productSalesMap[item.product_id]) {
+            productSalesMap[item.product_id] = {
+              product_name: item.product_name,
+              total_qty: 0,
+              total_revenue: 0,
+              sale_days: new Set(),
+            };
+          }
+          productSalesMap[item.product_id].total_qty += item.quantity || 0;
+          productSalesMap[item.product_id].total_revenue += item.total || 0;
+          productSalesMap[item.product_id].sale_days.add(moment(sale.created_date).format("YYYY-MM-DD"));
+        });
+      });
+
+      // Build product context with current stock
+      const productContext = products.map((p) => {
+        const s = productSalesMap[p.id] || { total_qty: 0, total_revenue: 0, sale_days: 0 };
+        return {
+          product_id: p.id,
+          name: p.name,
+          category: p.category,
+          current_stock: p.current_stock || 0,
+          reorder_level: p.reorder_level || 10,
+          reorder_qty: p.reorder_quantity || 50,
+          selling_price: p.selling_price || 0,
+          purchase_price: p.purchase_price || 0,
+          qty_sold_30d: s.total_qty,
+          revenue_30d: s.total_revenue,
+          active_sale_days: s.sale_days ? s.sale_days.size : 0,
+        };
+      });
+
+      const topProducts = productContext
+        .filter((p) => p.qty_sold_30d > 0)
+        .sort((a, b) => b.qty_sold_30d - a.qty_sold_30d)
+        .slice(0, 40);
+
+      const prompt = `You are an AI pharmacy demand forecasting engine. Analyze the following 30-day sales data for ${topProducts.length} products and generate a 30-day demand forecast.
+
+Products data (JSON):
+${JSON.stringify(topProducts)}
+
+For each product that had sales, predict:
+1. predicted_demand: estimated units needed in the next 30 days (based on current daily run rate, accounting for active sale days)
+2. urgency: "critical" (will stock out within 7 days), "high" (within 14 days), "medium" (within 30 days), "low" (well stocked)
+3. recommended_reorder_qty: optimal reorder quantity (consider current stock, predicted demand, and existing reorder_qty)
+4. estimated_revenue: predicted revenue from this product in next 30 days
+5. trend: "increasing", "stable", or "declining"
+6. reason: one-sentence explanation
+
+Also provide:
+- total_predicted_revenue: sum of estimated_revenue across all products
+- total_reorder_value: sum of (recommended_reorder_qty * purchase_price) for urgent items
+- seasonal_notes: any seasonal demand patterns you detect (malaria season, flu season, etc.)
+- top_insight: the single most important actionable insight for the pharmacist
+
+Return as JSON with this schema:
+{
+  "products": [{ "product_id": "", "name": "", "predicted_demand": 0, "urgency": "", "recommended_reorder_qty": 0, "estimated_revenue": 0, "trend": "", "reason": "" }],
+  "total_predicted_revenue": 0,
+  "total_reorder_value": 0,
+  "seasonal_notes": "",
+  "top_insight": ""
+}`;
+
+      const res = await base44.integrations.Core.InvokeLLM({
+        prompt,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            products: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  product_id: { type: "string" },
+                  name: { type: "string" },
+                  predicted_demand: { type: "number" },
+                  urgency: { type: "string" },
+                  recommended_reorder_qty: { type: "number" },
+                  estimated_revenue: { type: "number" },
+                  trend: { type: "string" },
+                  reason: { type: "string" },
+                },
+              },
+            },
+            total_predicted_revenue: { type: "number" },
+            total_reorder_value: { type: "number" },
+            seasonal_notes: { type: "string" },
+            top_insight: { type: "string" },
+          },
+        },
+      });
+
+      setForecast(res);
+      toast({ title: "Forecast generated", description: `${res.products?.length || 0} products analyzed` });
+    } catch (e) {
+      toast({ title: "Analysis failed", description: e.message, variant: "destructive" });
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  // Auto-run on load if we have data
+  useEffect(() => {
+    if (!loading && sales.length > 0 && !forecast && !analyzing) {
+      runForecast();
+    }
+  }, [loading]);
+
+  const urgencyColors = {
+    critical: { bg: "bg-red-50", text: "text-red-700", bar: "#EF4444" },
+    high: { bg: "bg-amber-50", text: "text-amber-700", bar: "#F59E0B" },
+    medium: { bg: "bg-blue-50", text: "text-blue-700", bar: "#3B82F6" },
+    low: { bg: "bg-emerald-50", text: "text-emerald-700", bar: "#10B981" },
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const chartData = forecast?.products
+    ?.slice(0, 10)
+    .map((p) => ({ name: p.name.length > 18 ? p.name.substring(0, 18) + "…" : p.name, demand: p.predicted_demand, urgency: p.urgency })) || [];
+
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      <PageHeader title="AI Demand Forecasting" subtitle="Predictive analytics for smart procurement — know what you'll need before you need it">
+        <Button onClick={runForecast} disabled={analyzing} className="gap-2">
+          {analyzing ? <><RefreshCw className="w-4 h-4 animate-spin" /> Analyzing...</> : <><Brain className="w-4 h-4" /> Refresh Forecast</>}
+        </Button>
+      </PageHeader>
+
+      {analyzing && !forecast && (
+        <div className="rounded-2xl border bg-card p-12 flex flex-col items-center justify-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+            <Sparkles className="w-6 h-6 text-primary animate-pulse" />
+          </div>
+          <p className="text-sm font-medium text-muted-foreground">AI is analyzing 30 days of sales data...</p>
+          <p className="text-xs text-muted-foreground">Detecting demand patterns, seasonal trends, and stock-out risks</p>
+        </div>
+      )}
+
+      {forecast && (
+        <>
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
+              <div className="w-11 h-11 rounded-xl bg-emerald-100 flex items-center justify-center mb-3">
+                <DollarSign className="w-5 h-5 text-emerald-600" />
+              </div>
+              <p className="text-xs text-muted-foreground font-medium mb-1">Predicted Revenue (30d)</p>
+              <p className="text-2xl font-extrabold text-foreground">KSh {(forecast.total_predicted_revenue || 0).toLocaleString()}</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
+              <div className="w-11 h-11 rounded-xl bg-amber-100 flex items-center justify-center mb-3">
+                <ShoppingCart className="w-5 h-5 text-amber-600" />
+              </div>
+              <p className="text-xs text-muted-foreground font-medium mb-1">Reorder Investment</p>
+              <p className="text-2xl font-extrabold text-foreground">KSh {(forecast.total_reorder_value || 0).toLocaleString()}</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
+              <div className="w-11 h-11 rounded-xl bg-red-100 flex items-center justify-center mb-3">
+                <AlertTriangle className="w-5 h-5 text-red-500" />
+              </div>
+              <p className="text-xs text-muted-foreground font-medium mb-1">Critical Stock-outs</p>
+              <p className="text-2xl font-extrabold text-foreground">{forecast.products?.filter(p => p.urgency === "critical").length || 0}</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
+              <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                <Package className="w-5 h-5 text-primary" />
+              </div>
+              <p className="text-xs text-muted-foreground font-medium mb-1">Products Analyzed</p>
+              <p className="text-2xl font-extrabold text-foreground">{forecast.products?.length || 0}</p>
+            </div>
+          </div>
+
+          {/* Top Insight + Seasonal Notes */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 bg-gradient-to-br from-primary/5 to-accent rounded-2xl border border-primary/20 p-6">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
+                  <Sparkles className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-foreground mb-1">AI Top Insight</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{forecast.top_insight || "No insights available."}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6">
+              <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" /> Seasonal Notes
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{forecast.seasonal_notes || "No seasonal patterns detected."}</p>
+            </div>
+          </div>
+
+          {/* Chart */}
+          {chartData.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6">
+              <h3 className="text-base font-bold text-foreground mb-4">Top 10 Products — Predicted 30-Day Demand</h3>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={chartData} layout="vertical" margin={{ left: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E9ECEF" />
+                  <XAxis type="number" tick={{ fontSize: 12, fill: "#6c757d" }} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "#6c757d" }} width={140} />
+                  <Tooltip />
+                  <Bar dataKey="demand" radius={[0, 8, 8, 0]}>
+                    {chartData.map((entry, i) => (
+                      <Cell key={i} fill={urgencyColors[entry.urgency]?.bar || "#3B82F6"} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {/* Product Table */}
+          <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] overflow-hidden">
+            <div className="p-6 pb-3">
+              <h3 className="text-base font-bold text-foreground">Smart Procurement Recommendations</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Ranked by urgency — reorder before stock-out</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="p-3 pl-6 font-medium">Product</th>
+                    <th className="p-3 font-medium text-right">Predicted Demand</th>
+                    <th className="p-3 font-medium text-right">Reorder Qty</th>
+                    <th className="p-3 font-medium text-right">Est. Revenue</th>
+                    <th className="p-3 font-medium">Trend</th>
+                    <th className="p-3 font-medium">Urgency</th>
+                    <th className="p-3 pr-6 font-medium">AI Reasoning</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {forecast.products
+                    ?.sort((a, b) => {
+                      const order = { critical: 0, high: 1, medium: 2, low: 3 };
+                      return (order[a.urgency] ?? 4) - (order[b.urgency] ?? 4);
+                    })
+                    .map((p) => {
+                      const uc = urgencyColors[p.urgency] || urgencyColors.low;
+                      return (
+                        <tr key={p.product_id} className="border-b last:border-0 hover:bg-muted/30">
+                          <td className="p-3 pl-6 font-medium text-foreground">{p.name}</td>
+                          <td className="p-3 text-right font-semibold">{p.predicted_demand} units</td>
+                          <td className="p-3 text-right">
+                            {p.recommended_reorder_qty > 0 ? (
+                              <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold text-xs">{p.recommended_reorder_qty} units</span>
+                            ) : <span className="text-muted-foreground">—</span>}
+                          </td>
+                          <td className="p-3 text-right font-medium text-emerald-600">KSh {(p.estimated_revenue || 0).toLocaleString()}</td>
+                          <td className="p-3">
+                            <span className={`text-xs font-medium ${
+                              p.trend === "increasing" ? "text-emerald-600" :
+                              p.trend === "declining" ? "text-red-500" : "text-muted-foreground"
+                            }`}>{p.trend === "increasing" ? "↑" : p.trend === "declining" ? "↓" : "→"} {p.trend}</span>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${uc.bg} ${uc.text}`}>{p.urgency}</span>
+                          </td>
+                          <td className="p-3 pr-6 text-xs text-muted-foreground max-w-xs">{p.reason}</td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {!forecast && !analyzing && sales.length === 0 && (
+        <div className="rounded-2xl border bg-card p-12 text-center">
+          <Package className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm font-medium text-muted-foreground">No sales data yet — generate forecasts once you start selling.</p>
+        </div>
+      )}
+    </div>
+  );
+}

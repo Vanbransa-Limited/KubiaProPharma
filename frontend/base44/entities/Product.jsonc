@@ -1,0 +1,163 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "sku": {
+      "type": "string",
+      "description": "Unique product SKU"
+    },
+    "name": {
+      "type": "string",
+      "description": "Product name"
+    },
+    "generic_name": {
+      "type": "string",
+      "description": "Generic/scientific name"
+    },
+    "brand": {
+      "type": "string",
+      "description": "Brand name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Tablets",
+        "Capsules",
+        "Syrups",
+        "Injections",
+        "Ointments",
+        "Drops",
+        "Surgical",
+        "OTC",
+        "Supplements",
+        "Personal Care",
+        "Baby Care",
+        "Other"
+      ],
+      "description": "Product category"
+    },
+    "form": {
+      "type": "string",
+      "description": "Dosage form (tablet, capsule, syrup, etc.)"
+    },
+    "strength": {
+      "type": "string",
+      "description": "Strength/dosage (e.g. 500mg)"
+    },
+    "pack_size": {
+      "type": "number",
+      "description": "Units per pack"
+    },
+    "mrp": {
+      "type": "number",
+      "description": "Maximum retail price"
+    },
+    "purchase_price": {
+      "type": "number",
+      "description": "Default purchase price"
+    },
+    "selling_price": {
+      "type": "number",
+      "description": "Selling price"
+    },
+    "tax_rate": {
+      "type": "number",
+      "description": "Tax rate percentage"
+    },
+    "uk_vat_rate": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "reduced",
+        "zero",
+        "exempt"
+      ],
+      "default": "standard",
+      "description": "UK VAT category: standard 20%, reduced 5%, zero 0%, exempt"
+    },
+    "hsn_code": {
+      "type": "string",
+      "description": "HSN/SAC code for tax"
+    },
+    "manufacturer": {
+      "type": "string",
+      "description": "Manufacturer name"
+    },
+    "is_controlled": {
+      "type": "boolean",
+      "description": "Whether this is a controlled substance",
+      "default": false
+    },
+    "uk_cd_schedule": {
+      "type": "string",
+      "enum": [
+        "none",
+        "cd1",
+        "cd2",
+        "cd3",
+        "cd4",
+        "cd5"
+      ],
+      "default": "none",
+      "description": "UK Controlled Drug schedule under Misuse of Drugs Regulations 2001"
+    },
+    "uk_legal_classification": {
+      "type": "string",
+      "enum": [
+        "POM",
+        "P",
+        "GSL"
+      ],
+      "default": "GSL",
+      "description": "UK legal classification: POM (Prescription-Only), P (Pharmacy-Only), GSL (General Sales List)"
+    },
+    "is_prescription_required": {
+      "type": "boolean",
+      "description": "Whether prescription is required",
+      "default": false
+    },
+    "reorder_level": {
+      "type": "number",
+      "description": "Minimum stock before reorder alert",
+      "default": 10
+    },
+    "reorder_quantity": {
+      "type": "number",
+      "description": "Suggested reorder quantity",
+      "default": 50
+    },
+    "current_stock": {
+      "type": "number",
+      "description": "Current total stock across batches",
+      "default": 0
+    },
+    "location": {
+      "type": "string",
+      "description": "Shelf/bin location"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Product image URL"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "discontinued"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "sku",
+    "name",
+    "category",
+    "mrp",
+    "selling_price"
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "name": "Sale",
+  "type": "object",
+  "properties": {
+    "invoice_number": {
+      "type": "string",
+      "description": "Invoice number"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Customer reference"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "items": {
+      "type": "array",
+      "description": "Sale line items",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "batch_id": {
+            "type": "string"
+          },
+          "batch_no": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "discount": {
+            "type": "number"
+          },
+          "tax_rate": {
+            "type": "number"
+          },
+          "tax_amount": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "subtotal": {
+      "type": "number"
+    },
+    "total_discount": {
+      "type": "number",
+      "default": 0
+    },
+    "total_tax": {
+      "type": "number",
+      "default": 0
+    },
+    "grand_total": {
+      "type": "number"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "bank_transfer",
+        "visa",
+        "mastercard",
+        "mpesa",
+        "airtel_money",
+        "a_card",
+        "card",
+        "insurance",
+        "credit",
+        "split"
+      ],
+      "default": "cash"
+    },
+    "payment_reference": {
+      "type": "string",
+      "description": "Transaction reference number for electronic payments"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": [
+        "paid",
+        "partial",
+        "credit",
+        "refunded"
+      ],
+      "default": "paid"
+    },
+    "prescription_id": {
+      "type": "string",
+      "description": "Linked prescription"
+    },
+    "loyalty_points_earned": {
+      "type": "number",
+      "default": 0
+    },
+    "loyalty_points_redeemed": {
+      "type": "number",
+      "default": 0
+    },
+    "notes": {
+      "type": "string"
+    },
+    "cashier_name": {
+      "type": "string"
+    },
+    "shift_id": {
+      "type": "string",
+      "description": "Linked shift record for staff accountability"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "returned",
+        "partially_returned",
+        "voided"
+      ],
+      "default": "completed"
+    }
+  },
+  "required": [
+    "invoice_number",
+    "items",
+    "grand_total"
+  ]
+}

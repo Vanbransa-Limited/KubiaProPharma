@@ -1,0 +1,58 @@
+{
+  "name": "Supplier",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Supplier name"
+    },
+    "contact_person": {
+      "type": "string",
+      "description": "Contact person"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email"
+    },
+    "address": {
+      "type": "string",
+      "description": "Address"
+    },
+    "gst_number": {
+      "type": "string",
+      "description": "GST/Tax number"
+    },
+    "payment_terms": {
+      "type": "string",
+      "description": "Payment terms (e.g. Net 30)"
+    },
+    "total_orders": {
+      "type": "number",
+      "default": 0
+    },
+    "total_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "rating": {
+      "type": "number",
+      "description": "Supplier rating 1-5"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "name",
+    "phone"
+  ]
+}

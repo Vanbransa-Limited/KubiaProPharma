@@ -1,0 +1,39 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "Action performed"
+    },
+    "entity_type": {
+      "type": "string",
+      "description": "Entity type affected"
+    },
+    "entity_id": {
+      "type": "string",
+      "description": "Entity ID"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "User who performed action"
+    },
+    "details": {
+      "type": "string",
+      "description": "Action details"
+    },
+    "old_value": {
+      "type": "string",
+      "description": "Previous value (JSON)"
+    },
+    "new_value": {
+      "type": "string",
+      "description": "New value (JSON)"
+    }
+  },
+  "required": [
+    "action",
+    "entity_type",
+    "user_name"
+  ]
+}

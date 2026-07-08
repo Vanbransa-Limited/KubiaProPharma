@@ -1,0 +1,110 @@
+{
+  "name": "SaleReturn",
+  "type": "object",
+  "properties": {
+    "return_number": {
+      "type": "string",
+      "description": "Unique return reference number"
+    },
+    "sale_id": {
+      "type": "string",
+      "description": "Linked original sale"
+    },
+    "invoice_number": {
+      "type": "string",
+      "description": "Original sale invoice number"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Customer reference from original sale"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "items": {
+      "type": "array",
+      "description": "Returned line items",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "batch_id": {
+            "type": "string"
+          },
+          "batch_no": {
+            "type": "string"
+          },
+          "quantity_returned": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "refund_amount": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why this item was returned"
+          }
+        }
+      }
+    },
+    "total_refund": {
+      "type": "number",
+      "description": "Total refund amount"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "damaged",
+        "expired",
+        "wrong_item",
+        "customer_request",
+        "side_effect",
+        "other"
+      ],
+      "description": "Primary return reason"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional return notes"
+    },
+    "processed_by": {
+      "type": "string",
+      "description": "User who processed the return"
+    },
+    "refund_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "store_credit",
+        "original_method"
+      ],
+      "default": "original_method"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "processed",
+        "restocked",
+        "discarded"
+      ],
+      "default": "processed"
+    }
+  },
+  "required": [
+    "return_number",
+    "sale_id",
+    "invoice_number",
+    "items",
+    "total_refund",
+    "reason"
+  ]
+}

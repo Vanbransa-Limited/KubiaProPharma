@@ -1,0 +1,47 @@
+{
+  "name": "Supplier PO Email",
+  "description": "Emails the supplier automatically when a purchase order is marked as sent (pending)",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "PurchaseOrder",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.data.status == \"sent\" and .trigger.old_data.status != \"sent\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "supplier_po_email",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_email": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendSupplierPOEmail",
+            "args": {
+              "po_id": "${ .trigger.entity_id }",
+              "po_number": "${ .trigger.data.po_number }",
+              "supplier_id": "${ .trigger.data.supplier_id }",
+              "supplier_name": "${ .trigger.data.supplier_name }",
+              "items": "${ .trigger.data.items }",
+              "total_amount": "${ .trigger.data.total_amount }",
+              "expected_date": "${ .trigger.data.expected_date }",
+              "notes": "${ .trigger.data.notes }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email supplier PO",
+            "description": "Sends purchase order details to supplier email"
+          }
+        }
+      }
+    ]
+  }
+}

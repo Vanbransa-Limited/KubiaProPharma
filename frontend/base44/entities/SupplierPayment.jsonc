@@ -1,0 +1,54 @@
+{
+  "name": "SupplierPayment",
+  "type": "object",
+  "properties": {
+    "supplier_id": {
+      "type": "string",
+      "description": "Supplier reference"
+    },
+    "supplier_name": {
+      "type": "string",
+      "description": "Supplier name"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Payment amount"
+    },
+    "payment_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Payment date"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "bank",
+        "mpesa",
+        "cheque",
+        "card"
+      ],
+      "default": "bank"
+    },
+    "reference": {
+      "type": "string",
+      "description": "Payment reference number"
+    },
+    "po_id": {
+      "type": "string",
+      "description": "Linked purchase order"
+    },
+    "po_number": {
+      "type": "string",
+      "description": "PO number"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "supplier_name",
+    "amount",
+    "payment_date"
+  ]
+}
