@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Files live under orgs/{orgId}/... and are readable/writable only by members
+// of that org (orgId carried in a custom claim). 10 MB cap; images and PDFs only
+// (prescription scans, hospital documents, product/label images).
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /orgs/{orgId}/{allPaths=**} {
+      allow read: if request.auth != null
+                  && request.auth.token.orgId == orgId;
+      allow write: if request.auth != null
+                   && request.auth.token.orgId == orgId
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*|application/pdf');
+    }
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

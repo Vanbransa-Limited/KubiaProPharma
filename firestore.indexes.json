@@ -1,0 +1,75 @@
+{
+  "indexes": [
+    { "collectionGroup": "products", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "products", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "category", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "products", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "current_stock", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "products", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "is_controlled", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "batches", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "expiry_date", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "batches", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "batches", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "product_id", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "sales", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "sales", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "shift_id", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "sales", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "payment_status", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "prescriptions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "prescriptions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "customer_id", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "prescriptions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "prescription_date", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "subscriptions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "subscriptions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "stripe_subscription_id", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "alerts", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "is_resolved", "order": "ASCENDING" },
+      { "fieldPath": "type", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "discounts", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "code", "order": "ASCENDING" }
+    ]}
+  ],
+  "fieldOverrides": []
+}

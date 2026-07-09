@@ -10,8 +10,6 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [step, setStep] = useState('register');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -21,28 +19,14 @@ export default function Register() {
     if (password !== confirmPassword) { setError('Passwords do not match'); return; }
     setLoading(true);
     try {
+      // Firebase creates and signs in the user in one step. Organization
+      // membership (orgId/role claims) is assigned separately by an admin via
+      // setUserRole; until then the app shows the "not registered" screen.
       await base44.auth.register({ email, password });
-      setStep('otp');
+      window.location.href = '/';
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally { setLoading(false); }
-  };
-
-  const handleVerify = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const { access_token } = await base44.auth.verifyOtp({ email, otpCode });
-      base44.auth.setToken(access_token);
-      window.location.href = '/';
-    } catch (err) {
-      setError(err.message || 'Invalid code');
-    } finally { setLoading(false); }
-  };
-
-  const handleResend = async () => {
-    try { await base44.auth.resendOtp(email); } catch (e) { /* silent */ }
   };
 
   return (
@@ -53,28 +37,16 @@ export default function Register() {
             <Pill className="w-6 h-6 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-bold">Create Account</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {step === 'register' ? 'Join VitaKubia PharmTrack' : 'Enter verification code'}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">Join VitaKubia PharmTrack</p>
         </div>
 
-        {step === 'register' ? (
-          <form onSubmit={handleRegister} className="space-y-4">
-            {error && <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
-            <div><Label>Email</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
-            <div><Label>Password</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></div>
-            <div><Label>Confirm Password</Label><Input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></div>
-            <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Creating...' : 'Create Account'}</Button>
-          </form>
-        ) : (
-          <form onSubmit={handleVerify} className="space-y-4">
-            {error && <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
-            <p className="text-sm text-muted-foreground">We sent a code to {email}</p>
-            <div><Label>Verification Code</Label><Input value={otpCode} onChange={e => setOtpCode(e.target.value)} required /></div>
-            <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Verifying...' : 'Verify'}</Button>
-            <button type="button" onClick={handleResend} className="text-sm text-primary hover:underline w-full text-center">Resend code</button>
-          </form>
-        )}
+        <form onSubmit={handleRegister} className="space-y-4">
+          {error && <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
+          <div><Label>Email</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+          <div><Label>Password</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></div>
+          <div><Label>Confirm Password</Label><Input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></div>
+          <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Creating...' : 'Create Account'}</Button>
+        </form>
 
         <Button variant="outline" className="w-full" onClick={() => base44.auth.loginWithProvider('google', '/')}>
           Continue with Google
