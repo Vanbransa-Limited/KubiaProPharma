@@ -37,6 +37,14 @@ onIdTokenChanged(auth, async (user) => {
 
 export const getClaims = () => cachedClaims;
 
+export async function refreshClaims() {
+  const user = auth.currentUser;
+  if (!user) return {};
+  await user.getIdToken(true);
+  cachedClaims = (await user.getIdTokenResult()).claims;
+  return cachedClaims;
+}
+
 /**
  * Return the caller's orgId, forcing a token refresh if the cache is cold (e.g.
  * immediately after sign-in, before onIdTokenChanged has fired). Throws if the

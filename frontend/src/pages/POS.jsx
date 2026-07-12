@@ -1,18 +1,28 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { doc, onSnapshot } from "firebase/firestore";
 import { base44 } from "@/api/base44Client";
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Smartphone, Receipt, User, Scan, Landmark, Wallet } from "lucide-react";
+import { firestore } from "@/api/firebase";
+import {
+  Search, Minus, Plus, Trash2, ShoppingCart, CreditCard, Banknote, Smartphone,
+  User, Scan, Wallet, Pill, LayoutDashboard, Loader2, CheckCircle2, X, Clock3
+} from "lucide-react";
 import DiscountInput from "@/components/shared/DiscountInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
+import { canAccess } from "@/lib/roles";
 import QRScanner from "@/components/shared/QRScanner";
 import PrescriptionPanel from "@/components/shared/PrescriptionPanel";
 import InvoiceDialog from "@/components/shared/InvoiceDialog";
 import { useOfflinePOS } from "@/hooks/useOfflinePOS";
 import OfflineBanner from "@/components/pos/OfflineBanner";
 import { getEffectiveTaxRate } from "@/utils/vat";
+
+const makeId = (prefix) => `${prefix}_${crypto.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`}`;
+const ksh = (v) => `KSh ${(v || 0).toLocaleString()}`;
 
 export default function POS() {
   const [products, setProducts] = useState([]);
@@ -32,9 +42,17 @@ export default function POS() {
   const [appliedDiscount, setAppliedDiscount] = useState(null);
   const [paymentReference, setPaymentReference] = useState("");
   const [activeShift, setActiveShift] = useState(null);
+  const [expandedId, setExpandedId] = useState(null);
+  const [expandQty, setExpandQty] = useState(1);
+  // M-Pesa STK state: idle | sending | waiting | paid | failed
+  const [stk, setStk] = useState({ status: "idle" });
+  const [phone, setPhone] = useState("");
+  const stkUnsub = useRef(null);
   const searchRef = useRef(null);
   const { toast } = useToast();
+  const { user } = useAuth();
   const { isOnline, pendingCount, syncing, enqueueSale, cacheData, getCachedData, syncOfflineSales } = useOfflinePOS();
+  const canBackToDashboard = canAccess(user?.role, "/dashboard");
 
   useEffect(() => {
     const load = async () => {
@@ -65,58 +83,58 @@ export default function POS() {
       finally { setLoading(false); }
     };
     load();
+    return () => { if (stkUnsub.current) stkUnsub.current(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onPrescriptionAdded = (rx) => {
     setPrescriptions(prev => [rx, ...prev]);
     setLinkedPrescriptionIds(prev => [...prev, rx.id]);
   };
-
   const onPrescriptionRemoved = (id) => {
     setPrescriptions(prev => prev.filter(p => p.id !== id));
     setLinkedPrescriptionIds(prev => prev.filter(pid => pid !== id));
   };
 
+  const availableFor = (productId) =>
+    batches.filter(b => b.product_id === productId && b.quantity_available > 0)
+      .reduce((s, b) => s + b.quantity_available, 0);
+
+  const fefoBatch = (productId) =>
+    batches.filter(b => b.product_id === productId && b.quantity_available > 0)
+      .sort((a, b) => new Date(a.expiry_date) - new Date(b.expiry_date))[0];
+
   const filteredProducts = products.filter(p =>
     !search || p.name?.toLowerCase().includes(search.toLowerCase()) || p.sku?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const addToCart = (product) => {
-    const productBatches = batches
-      .filter(b => b.product_id === product.id && b.quantity_available > 0)
-      .sort((a, b) => new Date(a.expiry_date) - new Date(b.expiry_date));
-
-    if (productBatches.length === 0) {
+  const addToCart = (product, qty = 1) => {
+    const batch = fefoBatch(product.id); // FEFO — first expiry, first out
+    if (!batch) {
       toast({ title: "Out of stock", description: `${product.name} has no available batches.`, variant: "destructive" });
       return;
     }
-
-    const batch = productBatches[0]; // FEFO — first expiry, first out
     const existing = cart.find(c => c.batch_id === batch.id);
-
     if (existing) {
-      if (existing.quantity >= batch.quantity_available) {
-        toast({ title: "Max quantity reached", variant: "destructive" });
-        return;
-      }
+      const newQty = Math.min(existing.quantity + qty, batch.quantity_available);
+      if (newQty === existing.quantity) { toast({ title: "Max quantity reached", variant: "destructive" }); return; }
       setCart(cart.map(c => c.batch_id === batch.id ? {
-        ...c,
-        quantity: c.quantity + 1,
-        total: (c.quantity + 1) * c.unit_price * (1 - (c.discount || 0) / 100)
+        ...c, quantity: newQty, total: newQty * c.unit_price * (1 - (c.discount || 0) / 100)
       } : c));
     } else {
       const taxRate = getEffectiveTaxRate(product);
+      const q = Math.min(qty, batch.quantity_available);
       setCart([...cart, {
         product_id: product.id,
         product_name: product.name,
         batch_id: batch.id,
         batch_no: batch.batch_no,
-        quantity: 1,
+        quantity: q,
         unit_price: product.selling_price,
         discount: 0,
         tax_rate: taxRate,
         tax_amount: (product.selling_price * taxRate) / 100,
-        total: product.selling_price,
+        total: q * product.selling_price,
       }]);
     }
     setSearch("");
@@ -131,23 +149,15 @@ export default function POS() {
       return { ...c, quantity: newQty, total: newQty * c.unit_price * (1 - (c.discount || 0) / 100) };
     }));
   };
-
-  const removeFromCart = (batchId) => {
-    setCart(cart.filter(c => c.batch_id !== batchId));
-  };
+  const removeFromCart = (batchId) => setCart(cart.filter(c => c.batch_id !== batchId));
 
   const handleScan = (scannedValue) => {
     setScannerOpen(false);
     const product = products.find(p =>
-      p.sku?.toLowerCase() === scannedValue.toLowerCase() ||
-      p.name?.toLowerCase() === scannedValue.toLowerCase()
+      p.sku?.toLowerCase() === scannedValue.toLowerCase() || p.name?.toLowerCase() === scannedValue.toLowerCase()
     );
-    if (product) {
-      addToCart(product);
-      toast({ title: "Product found", description: product.name });
-    } else {
-      toast({ title: "Product not found", description: `No match for: ${scannedValue}`, variant: "destructive" });
-    }
+    if (product) { addToCart(product); toast({ title: "Product found", description: product.name }); }
+    else toast({ title: "Product not found", description: `No match for: ${scannedValue}`, variant: "destructive" });
   };
 
   const subtotal = cart.reduce((s, c) => s + c.total, 0);
@@ -156,20 +166,142 @@ export default function POS() {
   const totalTax = cart.reduce((s, c) => s + (c.tax_amount || 0) * c.quantity, 0);
   const grandTotal = discountedSubtotal + totalTax;
 
+  const resetAfterSale = () => {
+    setCart([]);
+    setSelectedCustomer(null);
+    setLinkedPrescriptionIds([]);
+    setAppliedDiscount(null);
+    setPaymentReference("");
+    setPhone("");
+    setStk({ status: "idle" });
+  };
+
+  /** Server-authoritative completion (online). Idempotent on saleId. */
+  const completeSale = useCallback(async (saleId, method, reference, cartSnapshot, ctx) => {
+    const result = await base44.functions.invoke("processSale", {
+      saleId,
+      shiftId: ctx.shiftId,
+      customerId: ctx.customerId || undefined,
+      paymentMethod: method,
+      paymentStatus: "paid",
+      paymentReference: reference || undefined,
+      discountCode: ctx.discountCode || undefined,
+      notes: ctx.rxIds.length ? `Prescriptions: ${ctx.rxIds.join(",")}` : undefined,
+      items: cartSnapshot.map((item) => ({
+        productId: item.product_id,
+        batchId: item.batch_id,
+        quantity: item.quantity,
+        unitPrice: item.unit_price,
+        discount: item.discount || 0,
+        taxRate: item.tax_rate || 0,
+      })),
+    });
+    const invoice = result?.invoiceNumber || `INV-${Date.now().toString(36).toUpperCase()}`;
+    for (const rxId of ctx.rxIds) {
+      await base44.entities.Prescription.update(rxId, { sale_id: saleId, invoice_number: invoice, status: "fulfilled" });
+    }
+    setLastSale({
+      id: saleId,
+      invoice_number: invoice,
+      customer_name: ctx.customerName || "Walk-in",
+      items: cartSnapshot,
+      grand_total: result?.grandTotal ?? ctx.grandTotal,
+      payment_method: method,
+      payment_status: "paid",
+    });
+    setShowReceipt(true);
+    resetAfterSale();
+    toast({ title: "Sale completed", description: `Invoice ${invoice}` });
+    if (pendingCount > 0) syncOfflineSales();
+    const [p, b] = await Promise.all([
+      base44.entities.Product.filter({ status: "active" }, "name", 200),
+      base44.entities.Batch.filter({ status: "available" }, "expiry_date", 200),
+    ]);
+    setProducts(p);
+    setBatches(b);
+    cacheData(p, b, customers);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customers, pendingCount]);
+
+  const saleContext = () => ({
+    shiftId: activeShift?.id,
+    customerId: selectedCustomer?.id,
+    customerName: selectedCustomer?.name,
+    discountCode: appliedDiscount?.code,
+    rxIds: linkedPrescriptionIds,
+    grandTotal,
+  });
+
+  /** M-Pesa: STK prompt via Paystack; the webhook flips posPayments → paid. */
+  const startStkPayment = async () => {
+    if (!phone.trim()) { toast({ title: "Enter the customer's phone number", variant: "destructive" }); return; }
+    const saleId = makeId("sale");
+    const cartSnapshot = [...cart];
+    const ctx = saleContext();
+    setProcessing(true);
+    setStk({ status: "sending", saleId });
+    try {
+      const res = await base44.functions.invoke("initiatePosPayment", {
+        saleId, phone: phone.trim(), amountCents: grandTotal,
+      });
+      if (res.status === "paid") {
+        // Stub/dev mode or instant confirmation.
+        setStk({ status: "paid", saleId, receipt: res.receipt });
+        await completeSale(saleId, "mpesa", res.receipt, cartSnapshot, ctx);
+        setProcessing(false);
+        return;
+      }
+      setStk({ status: "waiting", saleId });
+      stkUnsub.current = onSnapshot(doc(firestore, "posPayments", saleId), async (snap) => {
+        const d = snap.data();
+        if (!d) return;
+        if (d.status === "paid") {
+          stkUnsub.current?.();
+          stkUnsub.current = null;
+          setStk({ status: "paid", saleId, receipt: d.receipt });
+          try {
+            await completeSale(saleId, "mpesa", d.receipt, cartSnapshot, ctx);
+          } catch (e) {
+            toast({ title: "Payment received but sale failed to record", description: `${e.message}. Retry — payment ref ${d.receipt}.`, variant: "destructive" });
+          }
+          setProcessing(false);
+        } else if (d.status === "failed") {
+          stkUnsub.current?.();
+          stkUnsub.current = null;
+          setStk({ status: "failed", error: d.error || "Customer did not complete payment." });
+          setProcessing(false);
+        }
+      });
+    } catch (e) {
+      setStk({ status: "failed", error: e.message });
+      setProcessing(false);
+      toast({ title: "Could not send M-Pesa prompt", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const cancelStk = () => {
+    stkUnsub.current?.();
+    stkUnsub.current = null;
+    setStk({ status: "idle" });
+    setProcessing(false);
+  };
+
   const handleCheckout = async () => {
-    if (cart.length === 0) return;
-    if (!activeShift) {
-      toast({ title: "No active shift", description: "Please open a shift before processing sales.", variant: "destructive" });
+    // No open shift → the button is disabled; this is just a silent backstop.
+    if (cart.length === 0 || !activeShift) return;
+    if (paymentMethod === "mpesa") {
+      if (!isOnline) { toast({ title: "M-Pesa needs a connection", description: "STK prompts can't be sent offline — take cash or reconnect.", variant: "destructive" }); return; }
+      await startStkPayment();
       return;
     }
     setProcessing(true);
     try {
-      const user = await base44.auth.me();
+      const me = await base44.auth.me();
       const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
-      const cashierName = activeShift?.cashier_name || user?.full_name || "Staff";
+      const cashierName = activeShift?.cashier_name || me?.full_name || "Staff";
 
-      // If offline, save to local queue and update local state only
       if (!isOnline) {
+        // Offline: queue locally + optimistic stock (unchanged behaviour).
         enqueueSale({
           invoice_number: invoiceNumber,
           customer_id: selectedCustomer?.id || "",
@@ -190,126 +322,27 @@ export default function POS() {
           selectedCustomer: selectedCustomer ? { id: selectedCustomer.id } : null,
           appliedDiscount: appliedDiscount ? { id: appliedDiscount.id } : null,
         });
-
-        // Optimistically decrement local stock so subsequent sales reflect availability
-        const updatedBatches = batches.map(b => {
+        setBatches(batches.map(b => {
           const item = cart.find(c => c.batch_id === b.id);
           if (!item) return b;
           const newQty = Math.max(0, b.quantity_available - item.quantity);
-          return {
-            ...b,
-            quantity_available: newQty,
-            quantity_sold: (b.quantity_sold || 0) + item.quantity,
-            status: newQty <= 0 ? "depleted" : "available",
-          };
-        });
-        setBatches(updatedBatches);
-        const updatedProducts = products.map(p => {
+          return { ...b, quantity_available: newQty, quantity_sold: (b.quantity_sold || 0) + item.quantity, status: newQty <= 0 ? "depleted" : "available" };
+        }));
+        setProducts(products.map(p => {
           const soldQty = cart.filter(c => c.product_id === p.id).reduce((s, c) => s + c.quantity, 0);
-          if (soldQty === 0) return p;
-          return { ...p, current_stock: Math.max(0, (p.current_stock || 0) - soldQty) };
-        });
-        setProducts(updatedProducts);
-
+          return soldQty === 0 ? p : { ...p, current_stock: Math.max(0, (p.current_stock || 0) - soldQty) };
+        }));
         setLastSale({
-          invoice_number: invoiceNumber,
-          items: cart,
-          grand_total: grandTotal,
-          customer_name: selectedCustomer?.name || "Walk-in",
-          payment_method: paymentMethod,
-          payment_status: "paid",
-          _offline: true,
+          invoice_number: invoiceNumber, items: cart, grand_total: grandTotal,
+          customer_name: selectedCustomer?.name || "Walk-in", payment_method: paymentMethod, payment_status: "paid", _offline: true,
         });
         setShowReceipt(true);
-        setCart([]);
-        setSelectedCustomer(null);
-        setLinkedPrescriptionIds([]);
-        setAppliedDiscount(null);
-        setPaymentReference("");
+        resetAfterSale();
         toast({ title: "Sale saved offline", description: `Invoice ${invoiceNumber} will sync when back online.` });
         return;
       }
 
-      // --- Online checkout (original flow) ---
-      const sale = await base44.entities.Sale.create({
-        invoice_number: invoiceNumber,
-        customer_id: selectedCustomer?.id || "",
-        customer_name: selectedCustomer?.name || "Walk-in",
-        items: cart,
-        subtotal,
-        total_discount: discountAmount,
-        total_tax: totalTax,
-        grand_total: grandTotal,
-        payment_method: paymentMethod,
-        payment_reference: paymentReference || undefined,
-        payment_status: "paid",
-        cashier_name: cashierName,
-        shift_id: activeShift?.id || undefined,
-        status: "completed",
-        prescription_id: linkedPrescriptionIds.join(","),
-      });
-
-      for (const rxId of linkedPrescriptionIds) {
-        await base44.entities.Prescription.update(rxId, {
-          sale_id: sale.id,
-          invoice_number: invoiceNumber,
-          status: "fulfilled",
-        });
-      }
-
-      for (const item of cart) {
-        const batch = batches.find(b => b.id === item.batch_id);
-        if (batch) {
-          await base44.entities.Batch.update(batch.id, {
-            quantity_sold: (batch.quantity_sold || 0) + item.quantity,
-            quantity_available: batch.quantity_available - item.quantity,
-            status: batch.quantity_available - item.quantity <= 0 ? "depleted" : "available",
-          });
-        }
-        const product = products.find(p => p.id === item.product_id);
-        if (product) {
-          await base44.entities.Product.update(product.id, {
-            current_stock: Math.max(0, (product.current_stock || 0) - item.quantity),
-          });
-        }
-      }
-
-      if (selectedCustomer) {
-        await base44.entities.Customer.update(selectedCustomer.id, {
-          total_purchases: (selectedCustomer.total_purchases || 0) + grandTotal,
-          visit_count: (selectedCustomer.visit_count || 0) + 1,
-          loyalty_points: (selectedCustomer.loyalty_points || 0) + Math.floor(grandTotal / 100),
-        });
-      }
-
-      setLastSale({ ...sale, items: cart, grand_total: grandTotal });
-      setShowReceipt(true);
-      setCart([]);
-      setSelectedCustomer(null);
-      setLinkedPrescriptionIds([]);
-      setAppliedDiscount(null);
-      setPaymentReference("");
-
-      if (appliedDiscount) {
-        try {
-          await base44.entities.Discount.update(appliedDiscount.id, {
-            usage_count: (appliedDiscount.usage_count || 0) + 1,
-          });
-        } catch (e) { console.error(e); }
-      }
-      toast({ title: "Sale completed", description: `Invoice ${invoiceNumber}` });
-
-      // Also drain any pending offline sales
-      if (pendingCount > 0) syncOfflineSales();
-
-      // Refresh data
-      const [p, b] = await Promise.all([
-        base44.entities.Product.filter({ status: "active" }, "name", 200),
-        base44.entities.Batch.filter({ status: "available" }, "expiry_date", 200),
-      ]);
-      setProducts(p);
-      setBatches(b);
-      cacheData(p, b, customers);
+      await completeSale(makeId("sale"), paymentMethod, paymentReference, [...cart], saleContext());
     } catch (e) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     } finally { setProcessing(false); }
@@ -319,51 +352,99 @@ export default function POS() {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
+  const stockTone = (n) => n <= 0 ? "bg-danger/10 text-danger" : n <= 10 ? "bg-warning/10 text-warning" : "bg-success/10 text-success";
+  const RAILS = [
+    { value: "cash", icon: Banknote, label: "Cash", sub: "record & change" },
+    { value: "mpesa", icon: Smartphone, label: "M-Pesa", sub: "STK via Paystack" },
+    { value: "card", icon: CreditCard, label: "Card", sub: "terminal" },
+    { value: "other", icon: Wallet, label: "Other", sub: "bank / airtel" },
+  ];
+
   return (
-    <div className="h-screen flex flex-col lg:flex-row">
+    <div className="h-screen flex flex-col bg-background">
       <OfflineBanner isOnline={isOnline} pendingCount={pendingCount} syncing={syncing} onSync={syncOfflineSales} />
-      {/* Product Grid */}
-      <div className="flex-1 flex flex-col overflow-hidden border-r">
-        <div className="p-4 border-b bg-card">
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                ref={searchRef}
-                placeholder="Search products or scan QR code..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="pl-9 h-11 text-base"
-                autoFocus
-              />
-            </div>
-            <Button variant="outline" size="icon" className="h-11 w-11 flex-shrink-0" onClick={() => setScannerOpen(true)}>
-              <Scan className="w-5 h-5" />
-            </Button>
-          </div>
+
+      {/* Header */}
+      <header className="flex items-center gap-3 px-4 sm:px-5 h-14 border-b bg-card flex-shrink-0">
+        {canBackToDashboard && (
+          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
+            <LayoutDashboard className="w-4 h-4" /> <span className="hidden sm:inline">Dashboard</span>
+          </Link>
+        )}
+        <h1 className="text-lg font-extrabold tracking-tight font-heading">Point of Sale</h1>
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${activeShift ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
+          <Clock3 className="w-3 h-3" />
+          {activeShift ? `Shift open · ${activeShift.cashier_name || "till"}` : "No open shift"}
+        </span>
+        <div className="flex-1" />
+        <div className="relative w-full max-w-sm hidden md:block">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input ref={searchRef} placeholder="Search or scan…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9" autoFocus />
         </div>
+        <Button variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setScannerOpen(true)} title="Scan QR">
+          <Scan className="w-4 h-4" />
+        </Button>
+      </header>
+
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
+        {/* Product grid — compact, expandable tiles */}
         <div className="flex-1 overflow-y-auto p-4">
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+          <div className="relative w-full mb-3 md:hidden">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search or scan…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-10" />
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
             {filteredProducts.map(p => {
-              const available = batches.filter(b => b.product_id === p.id && b.quantity_available > 0).reduce((s, b) => s + b.quantity_available, 0);
+              const available = availableFor(p.id);
+              const expanded = expandedId === p.id;
+              const batch = fefoBatch(p.id);
               return (
-                <button
+                <div
                   key={p.id}
-                  onClick={() => addToCart(p)}
-                  disabled={available <= 0}
-                  className={`p-4 rounded-xl border text-left transition-all hover:shadow-md hover:border-primary/30 ${
-                    available <= 0 ? "opacity-40 cursor-not-allowed" : "bg-card cursor-pointer"
+                  onClick={() => {
+                    if (available <= 0) return;
+                    setExpandQty(1);
+                    setExpandedId(expanded ? null : p.id);
+                  }}
+                  className={`rounded-2xl border bg-card p-3 transition-all ${
+                    available <= 0 ? "opacity-40 cursor-not-allowed" :
+                    expanded ? "col-span-2 border-primary/50 shadow-md cursor-default" : "cursor-pointer hover:border-primary/40 hover:shadow-sm"
                   }`}
                 >
-                  <p className="font-medium text-sm leading-tight line-clamp-2">{p.name}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{p.sku}</p>
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="font-bold text-primary">KSh {(p.selling_price || 0).toLocaleString()}</span>
-                    <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
-                      available > 10 ? "bg-emerald-50 text-emerald-700" : available > 0 ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600"
-                    }`}>{available}</span>
+                  <p className="font-semibold text-[12.5px] leading-tight line-clamp-2 min-h-[32px]">{p.name}</p>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <span className="font-extrabold text-[13px] text-primary tabular-nums">{ksh(p.selling_price)}</span>
+                    <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-full ${stockTone(available)}`}>
+                      {available <= 0 ? "Out" : `${available} left`}
+                    </span>
                   </div>
-                </button>
+
+                  {expanded && (
+                    <div className="grid grid-cols-[88px_1fr] gap-3 mt-3 pt-3 border-t border-dashed" onClick={e => e.stopPropagation()}>
+                      <div className="w-[88px] h-[88px] rounded-xl bg-gradient-to-br from-primary/15 to-primary/5 grid place-items-center text-primary overflow-hidden">
+                        {p.image_url
+                          ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
+                          : <Pill className="w-8 h-8" />}
+                      </div>
+                      <div className="min-w-0 text-[11.5px]">
+                        {p.generic_name && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Generic</span><b className="truncate">{p.generic_name}</b></div>}
+                        {batch && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Batch</span><b className="truncate">{batch.batch_no} · exp {batch.expiry_date}</b></div>}
+                        {p.location && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Location</span><b>{p.location}</b></div>}
+                        <div className="flex items-center gap-2 mt-2">
+                          <button onClick={() => setExpandQty(q => Math.max(1, q - 1))} className="w-6 h-6 rounded-full border grid place-items-center hover:bg-secondary"><Minus className="w-3 h-3" /></button>
+                          <span className="font-extrabold text-[13px] w-5 text-center tabular-nums">{expandQty}</span>
+                          <button onClick={() => setExpandQty(q => Math.min(available, q + 1))} className="w-6 h-6 rounded-full border-0 grid place-items-center bg-primary text-primary-foreground"><Plus className="w-3 h-3" /></button>
+                          <button
+                            onClick={() => { addToCart(p, expandQty); setExpandedId(null); }}
+                            className="ml-1 h-7 px-3 rounded-lg bg-primary text-primary-foreground text-[11.5px] font-bold shadow-[0_6px_14px_-7px_hsl(24_95%_53%/0.7)]"
+                          >
+                            Add to bill
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -374,19 +455,19 @@ export default function POS() {
             </div>
           )}
         </div>
-      </div>
 
-      {/* Cart */}
-      <div className="w-full lg:w-[380px] flex flex-col bg-card border-t lg:border-t-0">
-        <div className="p-4 border-b">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold flex items-center gap-2"><ShoppingCart className="w-4 h-4" /> Cart ({cart.length})</h2>
-            {cart.length > 0 && (
-              <button onClick={() => setCart([])} className="text-xs text-red-500 font-medium">Clear</button>
-            )}
+        {/* Bill rail */}
+        <aside className="w-full lg:w-[400px] flex flex-col bg-card border-t lg:border-t-0 lg:border-l min-h-0">
+          <div className="flex items-baseline justify-between px-4 pt-3.5 pb-2">
+            <h2 className="font-extrabold text-[15px] font-heading">Total Bill</h2>
+            <div className="flex items-center gap-3">
+              {cart.length > 0 && <button onClick={() => setCart([])} className="text-xs text-danger font-semibold">Clear</button>}
+              <span className="text-[11px] text-muted-foreground tabular-nums">{new Date().toLocaleDateString("en-GB")}</span>
+            </div>
           </div>
-          {/* Customer select */}
-          <div className="mt-3">
+
+          {/* Customer + prescriptions */}
+          <div className="px-4 pb-2 space-y-2">
             <Select value={selectedCustomer?.id || "walk-in"} onValueChange={v => {
               if (v === "walk-in") setSelectedCustomer(null);
               else setSelectedCustomer(customers.find(c => c.id === v));
@@ -400,9 +481,6 @@ export default function POS() {
                 {customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-          {/* Prescription upload */}
-          <div className="mt-3">
             <PrescriptionPanel
               customer={selectedCustomer}
               prescriptions={prescriptions}
@@ -410,106 +488,117 @@ export default function POS() {
               onPrescriptionRemoved={onPrescriptionRemoved}
               linkedPrescriptionIds={linkedPrescriptionIds}
               products={products}
-              onAddToCart={(product, qty) => {
-                for (let i = 0; i < (qty || 1); i++) addToCart(product);
-              }}
+              onAddToCart={(product, qty) => addToCart(product, qty || 1)}
             />
           </div>
-        </div>
 
-        {/* Cart items */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          {cart.length === 0 ? (
-            <div className="text-center text-muted-foreground py-12 text-sm">Cart is empty</div>
-          ) : cart.map(item => (
-            <div key={item.batch_id} className="p-3 rounded-lg border bg-muted/30">
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{item.product_name}</p>
-                  <p className="text-xs text-muted-foreground">Batch: {item.batch_no}</p>
-                </div>
-                <button onClick={() => removeFromCart(item.batch_id)} className="p-1 hover:bg-red-50 rounded">
-                  <Trash2 className="w-3.5 h-3.5 text-red-400" />
+          {/* Column headers */}
+          <div className="grid grid-cols-[1fr_64px_56px_58px_24px] gap-1.5 px-4 py-1.5 border-y bg-secondary/60 text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span>Description</span><span className="text-center">Qty</span><span className="text-right">Rate</span><span className="text-right">Total</span><span></span>
+          </div>
+
+          {/* Compact bill rows */}
+          <div className="flex-1 overflow-y-auto min-h-[90px]">
+            {cart.length === 0 ? (
+              <div className="text-center text-muted-foreground py-10 text-sm">No items yet — tap a product</div>
+            ) : cart.map(item => (
+              <div key={item.batch_id} className="grid grid-cols-[1fr_64px_56px_58px_24px] gap-1.5 items-center px-4 py-2 border-b text-[11.5px]">
+                <span className="font-bold text-[11px] uppercase tracking-wide truncate" title={`${item.product_name} · ${item.batch_no}`}>{item.product_name}</span>
+                <span className="flex items-center justify-center gap-1">
+                  <button onClick={() => updateQuantity(item.batch_id, -1)} disabled={processing} className="w-5 h-5 rounded-full border grid place-items-center hover:bg-secondary"><Minus className="w-2.5 h-2.5" /></button>
+                  <span className="font-extrabold w-4 text-center tabular-nums">{item.quantity}</span>
+                  <button onClick={() => updateQuantity(item.batch_id, 1)} disabled={processing} className="w-5 h-5 rounded-full grid place-items-center bg-primary text-primary-foreground"><Plus className="w-2.5 h-2.5" /></button>
+                </span>
+                <span className="text-right text-muted-foreground tabular-nums">{(item.unit_price || 0).toLocaleString()}</span>
+                <span className="text-right font-bold tabular-nums">{(item.total || 0).toLocaleString()}</span>
+                <button onClick={() => removeFromCart(item.batch_id)} disabled={processing} className="w-5 h-5 grid place-items-center rounded text-muted-foreground hover:text-danger hover:bg-danger/10">
+                  <Trash2 className="w-3 h-3" />
                 </button>
               </div>
-              <div className="flex items-center justify-between mt-2">
-                <div className="flex items-center gap-2">
-                  <button onClick={() => updateQuantity(item.batch_id, -1)} className="w-7 h-7 rounded-md border flex items-center justify-center hover:bg-muted">
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="text-sm font-semibold w-8 text-center">{item.quantity}</span>
-                  <button onClick={() => updateQuantity(item.batch_id, 1)} className="w-7 h-7 rounded-md border flex items-center justify-center hover:bg-muted">
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-                <span className="font-semibold text-sm">KSh {item.total.toLocaleString()}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        {/* Totals & Checkout */}
-        <div className="p-4 border-t space-y-3">
-         {/* Discount code */}
-         <DiscountInput
-           subtotal={subtotal}
-           appliedDiscount={appliedDiscount}
-           onApply={setAppliedDiscount}
-           onRemove={() => setAppliedDiscount(null)}
-         />
-         <div className="space-y-1 text-sm">
-           <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>KSh {subtotal.toLocaleString()}</span></div>
-           {discountAmount > 0 && (
-             <div className="flex justify-between text-emerald-600"><span>Discount</span><span>-KSh {discountAmount.toLocaleString()}</span></div>
-           )}
-           <div className="flex justify-between text-muted-foreground"><span>Tax</span><span>KSh {totalTax.toLocaleString()}</span></div>
-           <div className="flex justify-between font-bold text-lg pt-1 border-t"><span>Total</span><span>KSh {grandTotal.toLocaleString()}</span></div>
-         </div>
-          {/* Payment method */}
-           <div className="grid grid-cols-4 gap-1.5">
-             {[
-               { value: "cash", icon: Banknote, label: "Cash" },
-               { value: "bank_transfer", icon: Landmark, label: "Bank" },
-               { value: "visa", icon: CreditCard, label: "Visa" },
-               { value: "mastercard", icon: CreditCard, label: "Mastercard" },
-               { value: "mpesa", icon: Smartphone, label: "M-Pesa" },
-               { value: "airtel_money", icon: Smartphone, label: "Airtel" },
-               { value: "a_card", icon: Wallet, label: "A-Card" },
-             ].map(pm => (
-               <button
-                 key={pm.value}
-                 onClick={() => setPaymentMethod(pm.value)}
-                 className={`flex flex-col items-center gap-1 p-2 rounded-lg border text-[11px] font-medium transition-all ${
-                   paymentMethod === pm.value ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted"
-                 }`}
-               >
-                 <pm.icon className="w-4 h-4" />
-                 {pm.label}
-               </button>
-             ))}
-           </div>
-           {paymentMethod !== "cash" && (
-             <Input
-               placeholder="Transaction reference (optional)"
-               value={paymentReference}
-               onChange={e => setPaymentReference(e.target.value)}
-               className="h-9 text-sm"
-             />
-           )}
-           <Button
-             onClick={handleCheckout}
-            disabled={cart.length === 0 || processing}
-            className="w-full h-12 text-base font-semibold gap-2"
-          >
-            {processing ? "Processing..." : `Charge KSh ${grandTotal.toLocaleString()}`}
-          </Button>
-        </div>
+          {/* Totals + payment */}
+          <div className="border-t px-4 pt-2.5 pb-3 space-y-2.5 flex-shrink-0">
+            <DiscountInput subtotal={subtotal} appliedDiscount={appliedDiscount} onApply={setAppliedDiscount} onRemove={() => setAppliedDiscount(null)} />
+            <div className="text-[12.5px] space-y-0.5">
+              <div className="flex justify-between text-muted-foreground"><span>Sub Total</span><span className="tabular-nums">{ksh(subtotal)}</span></div>
+              {discountAmount > 0 && <div className="flex justify-between text-success"><span>Discount</span><span className="tabular-nums">-{ksh(discountAmount)}</span></div>}
+              <div className="flex justify-between text-muted-foreground"><span>VAT</span><span className="tabular-nums">{ksh(totalTax)}</span></div>
+              <div className="flex justify-between items-baseline font-extrabold pt-1.5 mt-1 border-t border-dashed"><span>Total</span><span className="text-primary text-lg tabular-nums">{ksh(grandTotal)}</span></div>
+            </div>
+
+            {/* Payment rails */}
+            <div className="grid grid-cols-4 gap-1.5">
+              {RAILS.map(pm => (
+                <button
+                  key={pm.value}
+                  onClick={() => { setPaymentMethod(pm.value); if (stk.status === "failed") setStk({ status: "idle" }); }}
+                  disabled={processing}
+                  className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl border text-center transition-all ${
+                    paymentMethod === pm.value ? "border-primary bg-primary/10" : "hover:bg-secondary"
+                  }`}
+                >
+                  <pm.icon className={`w-4 h-4 ${paymentMethod === pm.value ? "text-primary" : "text-muted-foreground"}`} />
+                  <span className={`text-[11px] font-bold ${paymentMethod === pm.value ? "text-primary" : ""}`}>{pm.label}</span>
+                  <span className="text-[8.5px] text-muted-foreground leading-none">{pm.sub}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* M-Pesa STK */}
+            {paymentMethod === "mpesa" && (
+              <div className="space-y-1.5">
+                <Input
+                  placeholder="Customer phone — 07XX XXX XXX"
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  disabled={processing}
+                  className="h-9 text-sm"
+                />
+                {(stk.status === "sending" || stk.status === "waiting") && (
+                  <div className="flex items-center gap-2 text-[11.5px] font-semibold text-warning bg-warning/10 rounded-lg px-2.5 py-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
+                    <span className="flex-1">{stk.status === "sending" ? "Sending M-Pesa prompt…" : "Prompt sent — waiting for customer PIN…"}</span>
+                    <button onClick={cancelStk} className="p-0.5 rounded hover:bg-warning/20" title="Cancel"><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                )}
+                {stk.status === "paid" && (
+                  <div className="flex items-center gap-2 text-[11.5px] font-semibold text-success bg-success/10 rounded-lg px-2.5 py-2">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Paid — ref {stk.receipt}
+                  </div>
+                )}
+                {stk.status === "failed" && (
+                  <div className="text-[11.5px] font-semibold text-danger bg-danger/10 rounded-lg px-2.5 py-2">
+                    {stk.error || "Payment failed."} Try again.
+                  </div>
+                )}
+              </div>
+            )}
+            {(paymentMethod === "card" || paymentMethod === "other") && (
+              <Input placeholder="Transaction reference (optional)" value={paymentReference} onChange={e => setPaymentReference(e.target.value)} className="h-9 text-sm" />
+            )}
+
+            {!activeShift && (
+              <Link to="/shifts" className="block text-center text-[11.5px] font-semibold text-warning bg-warning/10 rounded-lg px-2.5 py-2 hover:bg-warning/20 transition-colors">
+                No open shift — open one in Shifts &amp; Till to sell
+              </Link>
+            )}
+            <Button
+              onClick={handleCheckout}
+              disabled={cart.length === 0 || processing || !activeShift}
+              className="w-full h-12 text-base font-bold gap-2 rounded-xl shadow-[0_12px_24px_-12px_hsl(24_95%_53%/0.8)]"
+            >
+              {!activeShift ? "Open a shift to sell"
+                : processing
+                ? (paymentMethod === "mpesa" && stk.status === "waiting" ? "Waiting for M-Pesa…" : "Processing…")
+                : paymentMethod === "mpesa" ? `Send prompt & charge ${ksh(grandTotal)}` : `Complete Sale — ${ksh(grandTotal)}`}
+            </Button>
+          </div>
+        </aside>
       </div>
 
-      {/* QR Scanner */}
       <QRScanner open={scannerOpen} onScan={handleScan} onClose={() => setScannerOpen(false)} />
-
-      {/* Invoice Dialog */}
       <InvoiceDialog sale={lastSale} open={showReceipt} onOpenChange={setShowReceipt} />
     </div>
   );

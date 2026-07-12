@@ -112,9 +112,9 @@ export default function Pricing() {
 
     setLoading(planId);
     try {
-      const response = await base44.functions.invoke("stripeCheckout", { plan_id: planId, billing_cycle: billingCycle });
-      if (response.data?.url) {
-        window.location.href = response.data.url;
+      const response = await base44.functions.invoke("initializeSubscriptionPayment", { plan_id: planId, billing_cycle: billingCycle });
+      if (response.authorization_url) {
+        window.location.href = response.authorization_url;
       } else {
         throw new Error("No checkout URL returned");
       }
@@ -188,7 +188,7 @@ export default function Pricing() {
               </p>
             </div>
             <Button variant="outline" size="sm" asChild>
-              <a href="https://billing.stripe.com/p/login" target="_blank" rel="noreferrer">Manage</a>
+              <a href="/billing">Manage</a>
             </Button>
           </div>
         )}

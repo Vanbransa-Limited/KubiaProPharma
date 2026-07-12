@@ -23,7 +23,7 @@ export default function Register() {
       // membership (orgId/role claims) is assigned separately by an admin via
       // setUserRole; until then the app shows the "not registered" screen.
       await base44.auth.register({ email, password });
-      window.location.href = '/';
+      window.location.href = '/dashboard';
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally { setLoading(false); }
@@ -48,7 +48,7 @@ export default function Register() {
           <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Creating...' : 'Create Account'}</Button>
         </form>
 
-        <Button variant="outline" className="w-full" onClick={() => base44.auth.loginWithProvider('google', '/')}>
+        <Button variant="outline" className="w-full" onClick={() => base44.auth.loginWithProvider('google', '/dashboard')}>
           Continue with Google
         </Button>
 

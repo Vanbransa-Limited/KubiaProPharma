@@ -27,8 +27,8 @@ export const AuthProvider = ({ children }) => {
       }
       try {
         const profile = await base44.auth.me();
-        // A signed-in user with no org isn't provisioned into a pharmacy yet.
-        if (!profile.orgId) {
+        // A signed-in user with no org and no platform role isn't provisioned yet.
+        if (!profile.orgId && !profile.platformRole) {
           setUser(profile);
           setIsAuthenticated(false);
           setAuthError({ type: 'user_not_registered', message: 'User not registered for this app' });
@@ -61,6 +61,7 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{
       user,
+      isPlatformUser: !!user?.platformRole,
       isAuthenticated,
       isLoadingAuth,
       isLoadingPublicSettings,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Package, Plus, Search, Filter, Edit2, Trash2, AlertTriangle, QrCode } from "lucide-react";
+import { Package, Plus, Search, Edit2, Trash2, AlertTriangle, QrCode, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import QRCodeDisplay from "@/components/shared/QRCodeDisplay";
 import { getVatPercentage, UK_VAT_LABELS } from "@/utils/vat";
@@ -98,11 +100,22 @@ export default function Products() {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
+  const lowStock = products.filter(p => (p.current_stock || 0) > 0 && (p.current_stock || 0) <= (p.reorder_level || 10)).length;
+  const outOfStock = products.filter(p => (p.current_stock || 0) <= 0).length;
+  const controlled = products.filter(p => p.is_controlled).length;
+
   return (
-    <div className="p-6 space-y-5 max-w-[1400px]">
-      <PageHeader title="Products" subtitle={`${products.length} products in catalog`}>
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+      <PageHeader title="Products" subtitle={`${products.length} products in catalogue`}>
         <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" /> Add Product</Button>
       </PageHeader>
+
+      <StatStrip items={[
+        { label: "Total products", value: products.length, icon: Package, chip: "bg-primary/10 text-primary" },
+        { label: "Low stock", value: lowStock, icon: AlertTriangle, chip: "bg-warning/10 text-warning" },
+        { label: "Out of stock", value: outOfStock, icon: XCircle, chip: "bg-danger/10 text-danger" },
+        { label: "Controlled", value: controlled, icon: ShieldCheck, chip: "bg-success/10 text-success" },
+      ]} />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -120,20 +133,20 @@ export default function Products() {
       </div>
 
       {/* Table */}
-      <div className="bg-card rounded-xl border overflow-hidden">
+      <div className="bg-card rounded-2xl border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-3 font-medium text-muted-foreground">Product</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">SKU</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Category</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">MRP</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Price</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Stock</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">UK Class</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Actions</th>
+              <tr className="border-b bg-secondary/60">
+                <th className="text-left p-3 font-semibold text-muted-foreground">Product</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">SKU</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Category</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">MRP</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Price</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Stock</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Class</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Status</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -148,43 +161,39 @@ export default function Products() {
                     </div>
                   </td>
                   <td className="p-3 font-mono text-xs">{p.sku}</td>
-                  <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-muted text-xs font-medium">{p.category}</span></td>
-                  <td className="p-3 text-right">KSh {(p.mrp || 0).toLocaleString()}</td>
-                  <td className="p-3 text-right font-medium">KSh {(p.selling_price || 0).toLocaleString()}</td>
+                  <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-secondary text-xs font-medium">{p.category}</span></td>
+                  <td className="p-3 text-right tabular-nums">KSh {(p.mrp || 0).toLocaleString()}</td>
+                  <td className="p-3 text-right font-semibold tabular-nums">KSh {(p.selling_price || 0).toLocaleString()}</td>
                   <td className="p-3 text-right">
-                    <span className={`font-medium ${p.current_stock <= (p.reorder_level || 10) ? "text-amber-600" : "text-emerald-600"}`}>
+                    <span className={`font-semibold tabular-nums ${(p.current_stock || 0) <= 0 ? "text-danger" : (p.current_stock || 0) <= (p.reorder_level || 10) ? "text-warning" : "text-success"}`}>
                       {p.current_stock || 0}
                     </span>
                   </td>
                   <td className="p-3">
-                    <div className="flex flex-col gap-1">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold w-fit ${
-                        p.uk_legal_classification === "POM" ? "bg-red-50 text-red-700" :
-                        p.uk_legal_classification === "P" ? "bg-amber-50 text-amber-700" :
-                        "bg-emerald-50 text-emerald-700"
-                      }`}>{p.uk_legal_classification || "GSL"}</span>
+                    <div className="flex flex-col gap-1 items-start">
+                      <Pill dot={false} tone={p.uk_legal_classification === "POM" ? "danger" : p.uk_legal_classification === "P" ? "warning" : "success"}>
+                        {p.uk_legal_classification || "GSL"}
+                      </Pill>
                       {p.uk_cd_schedule && p.uk_cd_schedule !== "none" && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold w-fit bg-foreground text-card">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">
                           {(p.uk_cd_schedule || "").toUpperCase()}
                         </span>
                       )}
                     </div>
                   </td>
                   <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      p.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600"
-                    }`}>{p.status}</span>
+                    <Pill tone={p.status === "active" ? "success" : "muted"}>{p.status}</Pill>
                   </td>
                   <td className="p-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => { setQrValue(p.sku); setQrTitle(`${p.name} — ${p.sku}`); setShowQr(true); }} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
+                      <button onClick={() => { setQrValue(p.sku); setQrTitle(`${p.name} — ${p.sku}`); setShowQr(true); }} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="QR code">
                         <QrCode className="w-3.5 h-3.5 text-primary" />
                       </button>
-                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
+                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="Edit">
                         <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
                       </button>
-                      <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg hover:bg-red-50 transition-colors">
-                        <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                      <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors" title="Delete">
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </td>
@@ -254,7 +263,7 @@ export default function Products() {
               <Input type="number" value={form.tax_rate} onChange={e => updateField("tax_rate", Number(e.target.value))} />
             </div>
             <div>
-              <Label>UK VAT Rate</Label>
+              <Label>VAT Rate</Label>
               <Select value={form.uk_vat_rate || "standard"} onValueChange={v => updateField("uk_vat_rate", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{UK_VAT_RATES.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
@@ -281,14 +290,14 @@ export default function Products() {
               <Label>Controlled Substance</Label>
             </div>
             <div>
-              <Label>UK CD Schedule</Label>
+              <Label>Controlled Drug Schedule</Label>
               <Select value={form.uk_cd_schedule || "none"} onValueChange={v => updateField("uk_cd_schedule", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{UK_CD_SCHEDULES.map(s => <SelectItem key={s} value={s}>{s === "none" ? "Not controlled" : s.toUpperCase()}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>UK Legal Classification</Label>
+              <Label>Legal Classification</Label>
               <Select value={form.uk_legal_classification || "GSL"} onValueChange={v => updateField("uk_legal_classification", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{UK_LEGAL_CLASSIFICATIONS.map(c => <SelectItem key={c} value={c}>{c === "POM" ? "POM — Prescription-Only" : c === "P" ? "P — Pharmacy-Only" : "GSL — General Sales List"}</SelectItem>)}</SelectContent>

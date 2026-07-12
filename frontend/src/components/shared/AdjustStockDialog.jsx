@@ -54,37 +54,19 @@ export default function AdjustStockDialog({ batch, products, open, onClose, onAd
 
     setSaving(true);
     try {
-      const user = await base44.auth.me();
-
-      // Update batch
-      const updatedBatch = await base44.entities.Batch.update(batch.id, {
-        quantity_available: calculatedNew,
-        quantity_adjusted: (batch.quantity_adjusted || 0) + Math.abs(difference),
-        status: calculatedNew <= 0 ? "depleted" : "available",
-      });
-
-      // Update product total stock
-      const product = products.find(p => p.id === batch.product_id);
-      if (product) {
-        await base44.entities.Product.update(product.id, {
-          current_stock: Math.max(0, (product.current_stock || 0) + difference),
-        });
-      }
-
-      // Create audit log
-      await base44.entities.AuditLog.create({
-        action: "stock_adjustment",
-        entity_type: "Batch",
-        entity_id: batch.id,
-        user_name: user?.full_name || user?.email || "Unknown",
-        details: `Adjusted ${batch.product_name} (Batch ${batch.batch_no}): ${oldStock} → ${calculatedNew} units. Reason: ${ADJUSTMENT_REASONS.find(r => r.value === reason)?.label || reason}.${notes ? ` Notes: ${notes}` : ""}`,
-        old_value: JSON.stringify({ quantity_available: oldStock }),
-        new_value: JSON.stringify({ quantity_available: calculatedNew, reason, notes, difference }),
+      await base44.functions.invoke("adjustStock", {
+        productId: batch.product_id,
+        batchId: batch.id,
+        delta: difference,
+        type: reason === "return_to_supplier" || difference < 0 ? "adjusted" : "received",
+        reason: `${ADJUSTMENT_REASONS.find(r => r.value === reason)?.label || reason}${notes ? `: ${notes}` : ""}`,
       });
 
       toast({ title: "Stock adjusted", description: `${batch.product_name}: ${oldStock} → ${calculatedNew}` });
       onAdjusted?.();
       onClose();
+      return;
+
     } catch (e) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     } finally { setSaving(false); }

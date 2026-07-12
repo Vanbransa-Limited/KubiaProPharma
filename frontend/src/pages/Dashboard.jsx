@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
 import {
-  ShoppingCart, Package, TrendingUp, AlertTriangle, Users,
-  ArrowRight, Clock, Bell, SlidersHorizontal, RotateCcw, ClipboardList, Zap
+  ShoppingCart, Package, AlertTriangle, ArrowRight, Bell, RotateCcw, Zap, XCircle, Receipt
 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Button } from "@/components/ui/button";
 import QuickAdjustStock from "@/components/shared/QuickAdjustStock";
 import ProductMovementChart from "@/components/shared/ProductMovementChart";
@@ -15,7 +14,25 @@ import CreditSalesWidget from "@/components/shared/CreditSalesWidget";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
 
-const COLORS = ["hsl(211,100%,50%)", "hsl(200,80%,40%)", "hsl(43,74%,49%)", "hsl(280,55%,55%)", "hsl(0,72%,51%)"];
+// Warm brand ramp for categorical viz.
+const COLORS = ["#F4711E", "#F0A93A", "#D3560C", "#3F8F62", "#9A5B2E", "#E8574A"];
+const card = "bg-card rounded-2xl border border-border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
+
+/** Tiny inline bar sparkline (like the reference tiles) from a numeric series. */
+function MiniBars({ data, light }) {
+  const max = Math.max(...data, 1);
+  return (
+    <div className="flex items-end gap-[3px] h-9">
+      {data.map((v, i) => (
+        <div
+          key={i}
+          className={`w-[6px] rounded-full ${light ? "bg-white/40" : "bg-primary/25"} ${i === data.length - 1 ? (light ? "!bg-white" : "!bg-primary") : ""}`}
+          style={{ height: `${Math.max(14, (v / max) * 100)}%` }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const [sales, setSales] = useState([]);
@@ -36,15 +53,9 @@ export default function Dashboard() {
           base44.entities.Alert.filter({ is_read: false }, "-created_date", 10),
           base44.entities.Customer.list("-created_date", 50),
         ]);
-        setSales(s);
-        setProducts(p);
-        setAlerts(a);
-        setCustomers(c);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
+        setSales(s); setProducts(p); setAlerts(a); setCustomers(c);
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
     };
     load();
   }, []);
@@ -52,17 +63,10 @@ export default function Dashboard() {
   const today = moment().startOf("day");
   const todaySales = sales.filter(s => moment(s.created_date).isSameOrAfter(today));
   const todayRevenue = todaySales.reduce((sum, s) => sum + (s.grand_total || 0), 0);
-  const lowStockProducts = products.filter(p => p.current_stock <= (p.reorder_level || 10));
+  const lowStockProducts = products.filter(p => (p.current_stock || 0) > 0 && (p.current_stock || 0) <= (p.reorder_level || 10));
+  const outOfStock = products.filter(p => (p.current_stock || 0) <= 0);
 
-  const categoryData = products.reduce((acc, p) => {
-    const cat = p.category || "Other";
-    const existing = acc.find(c => c.name === cat);
-    if (existing) existing.value++;
-    else acc.push({ name: cat, value: 1 });
-    return acc;
-  }, []);
-
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
+  const last7Days = useMemo(() => Array.from({ length: 7 }, (_, i) => {
     const day = moment().subtract(6 - i, "days");
     const daySales = sales.filter(s => moment(s.created_date).isSame(day, "day"));
     return {
@@ -70,7 +74,16 @@ export default function Dashboard() {
       sales: daySales.length,
       revenue: daySales.reduce((s, sale) => s + (sale.grand_total || 0), 0),
     };
-  });
+  }), [sales]);
+
+  const categoryData = useMemo(() => products.reduce((acc, p) => {
+    const cat = p.category || "Other";
+    const existing = acc.find(c => c.name === cat);
+    if (existing) existing.value++; else acc.push({ name: cat, value: 1 });
+    return acc;
+  }, []).sort((a, b) => b.value - a.value).slice(0, 6), [products]);
+
+  const bestDay = last7Days.reduce((m, d) => (d.revenue > m.revenue ? d : m), last7Days[0] || { revenue: 0 });
 
   const handleAutoReorder = async () => {
     setReordering(true);
@@ -83,9 +96,7 @@ export default function Dashboard() {
       }
     } catch (e) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
-    } finally {
-      setReordering(false);
-    }
+    } finally { setReordering(false); }
   };
 
   if (loading) {
@@ -97,223 +108,235 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
-      {/* Header Row — Wide block + two square blocks */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        {/* Hero Header Block */}
-        <div className="lg:col-span-2 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-extrabold text-[#212529] tracking-tight">KubiaProPharma</h1>
-            <p className="text-sm text-[#6c757d] mt-1">{moment().format("dddd, MMMM D, YYYY")}</p>
-          </div>
+    <div className="min-h-screen bg-background p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      {/* Header — account lives in the sidebar, so just greeting + primary action */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight font-heading">Karibu 👋</h1>
+          <p className="text-sm text-muted-foreground">{moment().format("dddd, MMMM D")} — here's your pharmacy today.</p>
+        </div>
+        <div className="flex-1" />
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowQuickAdjust(true)} className="h-10 px-3.5 rounded-xl border bg-card text-sm font-semibold text-foreground hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5">
+            <Package className="w-4 h-4" /> Adjust stock
+          </button>
+          <Link to="/returns" className="h-10 px-3.5 rounded-xl border bg-card text-sm font-semibold text-foreground hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5">
+            <RotateCcw className="w-4 h-4" /> Return
+          </Link>
+          <button onClick={handleAutoReorder} disabled={reordering} className="h-10 px-3.5 rounded-xl border bg-card text-sm font-semibold text-foreground hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5 disabled:opacity-60">
+            <Zap className="w-4 h-4" /> {reordering ? "Reordering…" : "Auto-reorder"}
+          </button>
           <Link to="/pos">
-            <Button className="gap-2 bg-[#007BFF] hover:bg-[#0069d9] text-white rounded-xl px-6 h-11 shadow-md">
+            <Button className="h-10 gap-2 rounded-xl px-5 font-bold shadow-[0_10px_20px_-10px_hsl(24_95%_53%/0.7)]">
               <ShoppingCart className="w-4 h-4" /> New Sale
             </Button>
           </Link>
         </div>
-
-        {/* Quick Actions Square Block */}
-        <div className="bg-[#D4EDDA] rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5 flex flex-col gap-3 justify-center">
-          <div className="flex items-center gap-2 mb-1">
-            <SlidersHorizontal className="w-5 h-5 text-[#1B5E20]" />
-            <span className="text-sm font-bold text-[#1B5E20]">Quick Actions</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setShowQuickAdjust(true)} className="px-3 py-1.5 bg-white rounded-lg text-xs font-semibold text-[#212529] shadow-sm hover:shadow-md transition-shadow flex items-center gap-1.5">
-              <Package className="w-3 h-3" /> Stock
-            </button>
-            <Link to="/returns"><span className="px-3 py-1.5 bg-white rounded-lg text-xs font-semibold text-[#212529] shadow-sm hover:shadow-md transition-shadow flex items-center gap-1.5 cursor-pointer">
-              <RotateCcw className="w-3 h-3" /> Return
-            </span></Link>
-            <Link to="/inventory"><span className="px-3 py-1.5 bg-white rounded-lg text-xs font-semibold text-[#212529] shadow-sm hover:shadow-md transition-shadow flex items-center gap-1.5 cursor-pointer">
-              <ClipboardList className="w-3 h-3" /> Inventory
-            </span></Link>
-          </div>
-        </div>
-
-        {/* Auto-Reorder Square Block */}
-        <button onClick={handleAutoReorder} disabled={reordering} className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5 flex flex-col items-center justify-center gap-2 hover:shadow-xl transition-shadow disabled:opacity-60">
-          <div className="w-12 h-12 rounded-xl bg-[#007BFF]/10 flex items-center justify-center">
-            <Zap className="w-6 h-6 text-[#007BFF]" />
-          </div>
-          <span className="text-sm font-bold text-[#212529]">{reordering ? "Reordering..." : "Auto-Reorder"}</span>
-          <span className="text-xs text-[#6c757d]">Smart restock</span>
-        </button>
       </div>
 
-      {/* Stats — 4 Floating Blocks */}
+      {/* Stat band — one orange hero + three quiet tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.12)] transition-shadow p-5">
-          <div className="w-11 h-11 rounded-xl bg-[#D4EDDA] flex items-center justify-center mb-3">
-            <TrendingUp className="w-5 h-5 text-[#1B5E20]" />
+        <div className="relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-primary to-[hsl(16_82%_46%)] text-primary-foreground shadow-[0_16px_32px_-16px_hsl(24_95%_53%/0.6)]">
+          <div className="absolute -right-8 -top-10 w-32 h-32 rounded-full bg-white/15 blur-2xl" />
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-white/80">Today's Sales</p>
+              <p className="text-[26px] font-extrabold tracking-tight tabular-nums mt-1">KSh {todayRevenue.toLocaleString()}</p>
+              <p className="text-xs font-bold text-white/90 mt-1.5">{todaySales.length} transactions today</p>
+            </div>
+            <MiniBars data={last7Days.map(d => d.revenue)} light />
           </div>
-          <p className="text-xs text-[#6c757d] font-medium mb-1">Today's Revenue</p>
-          <p className="text-2xl font-extrabold text-[#212529] tracking-tight">KSh {todayRevenue.toLocaleString()}</p>
-          <p className="text-xs font-bold text-emerald-600 mt-1">↑ {todaySales.length} sales</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.12)] transition-shadow p-5">
-          <div className="w-11 h-11 rounded-xl bg-[#007BFF]/10 flex items-center justify-center mb-3">
-            <ShoppingCart className="w-5 h-5 text-[#007BFF]" />
+
+        <div className={`${card} p-5`}>
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Sales — 7 days</p>
+              <p className="text-[26px] font-extrabold tracking-tight tabular-nums mt-1">{last7Days.reduce((s, d) => s + d.sales, 0)}</p>
+              <p className="text-xs font-bold text-success mt-1.5">best: {bestDay?.name || "—"}</p>
+            </div>
+            <MiniBars data={last7Days.map(d => d.sales)} />
           </div>
-          <p className="text-xs text-[#6c757d] font-medium mb-1">Total Sales</p>
-          <p className="text-2xl font-extrabold text-[#212529] tracking-tight">{sales.length}</p>
-          <p className="text-xs font-medium text-[#6c757d] mt-1">All-time transactions</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.12)] transition-shadow p-5">
-          <div className="w-11 h-11 rounded-xl bg-amber-100 flex items-center justify-center mb-3">
-            <Package className="w-5 h-5 text-amber-600" />
-          </div>
-          <p className="text-xs text-[#6c757d] font-medium mb-1">Products</p>
-          <p className="text-2xl font-extrabold text-[#212529] tracking-tight">{products.length}</p>
-          <p className={`text-xs font-bold mt-1 ${lowStockProducts.length > 0 ? "text-red-500" : "text-emerald-600"}`}>
-            ↓ {lowStockProducts.length} low stock
-          </p>
+
+        <div className={`${card} p-5`}>
+          <div className="w-10 h-10 rounded-xl bg-warning/10 grid place-items-center mb-2.5"><AlertTriangle className="w-5 h-5 text-warning" /></div>
+          <p className="text-xs font-medium text-muted-foreground">Low Stock</p>
+          <p className="text-[26px] font-extrabold tracking-tight tabular-nums">{lowStockProducts.length}</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.12)] transition-shadow p-5">
-          <div className="w-11 h-11 rounded-xl bg-purple-100 flex items-center justify-center mb-3">
-            <Users className="w-5 h-5 text-purple-600" />
-          </div>
-          <p className="text-xs text-[#6c757d] font-medium mb-1">Customers</p>
-          <p className="text-2xl font-extrabold text-[#212529] tracking-tight">{customers.length}</p>
-          <p className="text-xs font-medium text-[#6c757d] mt-1">Registered</p>
+
+        <div className={`${card} p-5`}>
+          <div className="w-10 h-10 rounded-xl bg-danger/10 grid place-items-center mb-2.5"><XCircle className="w-5 h-5 text-danger" /></div>
+          <p className="text-xs font-medium text-muted-foreground">Out of Stock</p>
+          <p className="text-[26px] font-extrabold tracking-tight tabular-nums">{outOfStock.length}</p>
         </div>
       </div>
 
-      {/* Charts — Two floating blocks */}
+      {/* Charts — capsule-track bars + category donut */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6">
-          <h3 className="text-base font-bold text-[#212529] mb-4">Revenue — Last 7 Days</h3>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={last7Days}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E9ECEF" />
-              <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#6c757d" }} />
-              <YAxis tick={{ fontSize: 12, fill: "#6c757d" }} />
-              <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-              <Bar dataKey="revenue" fill="#007BFF" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+        <div className={`${card} p-6 lg:col-span-2`}>
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-base font-bold">Revenue Overview</h3>
+            <span className="text-xs font-semibold text-muted-foreground border rounded-lg px-2.5 py-1">Last 7 days</span>
+          </div>
+          <div className="text-muted-foreground">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={last7Days} barCategoryGap="28%">
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} width={44}
+                  tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : v)} />
+                <Tooltip
+                  cursor={false}
+                  formatter={(v) => [`KSh ${v.toLocaleString()}`, "Revenue"]}
+                  contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12, fontWeight: 700 }}
+                />
+                <Bar
+                  dataKey="revenue"
+                  radius={[12, 12, 12, 12]}
+                  maxBarSize={34}
+                  background={{ fill: "hsl(var(--secondary))", radius: 12 }}
+                >
+                  {last7Days.map((d, i) => (
+                    <Cell key={i} fill={d.name === bestDay?.name ? "#F4711E" : "hsl(24 95% 53% / 0.35)"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6">
-          <h3 className="text-base font-bold text-[#212529] mb-4">By Category</h3>
+        <div className={`${card} p-6`}>
+          <h3 className="text-base font-bold mb-2">Stock by Category</h3>
           {categoryData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie data={categoryData} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3} dataKey="value">
-                  {categoryData.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+            <>
+              <div className="relative">
+                <ResponsiveContainer width="100%" height={210}>
+                  <PieChart>
+                    <Pie data={categoryData} cx="50%" cy="50%" innerRadius={58} outerRadius={88} paddingAngle={3} dataKey="value" strokeWidth={0}>
+                      {categoryData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 grid place-items-center pointer-events-none">
+                  <div className="text-center">
+                    <div className="text-xl font-extrabold tabular-nums leading-none">{products.length}</div>
+                    <div className="text-[10.5px] text-muted-foreground font-medium mt-0.5">products</div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-2 justify-center">
+                {categoryData.map((c, i) => (
+                  <span key={c.name} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                    <span className="w-2 h-2 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
+                    {c.name}
+                  </span>
+                ))}
+              </div>
+            </>
           ) : (
-            <div className="flex items-center justify-center h-[260px] text-[#6c757d] text-sm">No products yet</div>
+            <div className="flex items-center justify-center h-[240px] text-muted-foreground text-sm">No products yet</div>
           )}
         </div>
       </div>
 
-      {/* High-Demand Product Movement */}
+      {/* Recent sales table + alerts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className={`${card} lg:col-span-2 overflow-hidden`}>
+          <div className="flex items-center justify-between p-5 pb-3">
+            <h3 className="text-base font-bold flex items-center gap-2"><Receipt className="w-4 h-4 text-primary" /> Recent Sales</h3>
+            <Link to="/sales" className="text-xs text-primary font-semibold flex items-center gap-1 hover:underline">
+              View all <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-secondary/60 text-[10.5px] uppercase tracking-wider text-muted-foreground font-bold">
+                  <th className="text-left px-5 py-2">Invoice</th>
+                  <th className="text-left px-5 py-2">Customer</th>
+                  <th className="text-left px-5 py-2">Method</th>
+                  <th className="text-right px-5 py-2">Total</th>
+                  <th className="text-right px-5 py-2">When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sales.length === 0 ? (
+                  <tr><td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">No sales yet</td></tr>
+                ) : sales.slice(0, 6).map((sale) => (
+                  <tr key={sale.id} className="border-t hover:bg-background">
+                    <td className="px-5 py-2.5 font-bold">{sale.invoice_number}</td>
+                    <td className="px-5 py-2.5">{sale.customer_name || "Walk-in"}</td>
+                    <td className="px-5 py-2.5">
+                      <span className="px-2 py-0.5 rounded-full bg-secondary text-xs font-semibold capitalize">{sale.payment_method || "—"}</span>
+                    </td>
+                    <td className="px-5 py-2.5 text-right font-bold tabular-nums">KSh {(sale.grand_total || 0).toLocaleString()}</td>
+                    <td className="px-5 py-2.5 text-right text-muted-foreground text-xs whitespace-nowrap">{moment(sale.created_date).fromNow()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className={card}>
+          <div className="flex items-center justify-between p-5 pb-3">
+            <h3 className="text-base font-bold flex items-center gap-2"><Bell className="w-4 h-4 text-primary" /> Active Alerts</h3>
+            <Link to="/alerts" className="text-xs text-primary font-semibold flex items-center gap-1 hover:underline">
+              View all <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+          <div className="px-5 pb-5 space-y-2">
+            {alerts.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-6 text-center">No active alerts</p>
+            ) : alerts.slice(0, 5).map((alert) => (
+              <div key={alert.id} className={`flex items-start gap-2.5 p-2.5 rounded-xl text-sm ${
+                alert.severity === "critical" ? "bg-danger/10" : alert.severity === "warning" ? "bg-warning/10" : "bg-primary/10"
+              }`}>
+                <AlertTriangle className={`w-4 h-4 mt-0.5 flex-shrink-0 ${alert.severity === "critical" ? "text-danger" : "text-warning"}`} />
+                <div className="min-w-0">
+                  <p className="font-semibold text-[13px] leading-tight">{alert.title}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{alert.message}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Low stock strip */}
+      {lowStockProducts.length > 0 && (
+        <div className={card}>
+          <div className="flex items-center justify-between p-5 pb-3">
+            <h3 className="text-base font-bold text-warning flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" /> Low Stock ({lowStockProducts.length})
+            </h3>
+            <Link to="/inventory" className="text-xs text-primary font-semibold flex items-center gap-1 hover:underline">
+              View inventory <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+          <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {lowStockProducts.slice(0, 6).map((p) => (
+              <div key={p.id} className="flex items-center justify-between p-2.5 rounded-xl bg-warning/10 text-sm">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">{p.sku}</p>
+                </div>
+                <span className="text-warning font-bold whitespace-nowrap tabular-nums">{p.current_stock} left</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Deep-dive widgets */}
       <ProductMovementChart sales={sales} />
-
-      {/* Profitability Report */}
       <ProfitabilityReport sales={sales} products={products} customers={customers} />
-
-      {/* Credit Sales + Forecast */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CreditSalesWidget sales={sales} />
         <InventoryForecast sales={sales} products={products} />
       </div>
 
-      {/* Alerts & Recent Sales — Floating blocks */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-          <div className="flex items-center justify-between p-6 pb-3">
-            <h3 className="text-base font-bold text-[#212529] flex items-center gap-2">
-              <Bell className="w-4 h-4 text-[#007BFF]" /> Active Alerts
-            </h3>
-            <Link to="/alerts" className="text-xs text-[#007BFF] font-semibold flex items-center gap-1 hover:underline">
-              View all <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="px-6 pb-6 space-y-2">
-            {alerts.length === 0 ? (
-              <p className="text-sm text-[#6c757d] py-6 text-center">No active alerts</p>
-            ) : (
-              alerts.slice(0, 5).map((alert) => (
-                <div key={alert.id} className={`flex items-start gap-3 p-3 rounded-xl text-sm ${
-                  alert.severity === "critical" ? "bg-red-50" :
-                  alert.severity === "warning" ? "bg-amber-50" : "bg-blue-50"
-                }`}>
-                  <AlertTriangle className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
-                    alert.severity === "critical" ? "text-red-500" : "text-amber-500"
-                  }`} />
-                  <div>
-                    <p className="font-semibold text-[#212529]">{alert.title}</p>
-                    <p className="text-xs text-[#6c757d] mt-0.5">{alert.message}</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-          <div className="flex items-center justify-between p-6 pb-3">
-            <h3 className="text-base font-bold text-[#212529] flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#007BFF]" /> Recent Sales
-            </h3>
-            <Link to="/sales" className="text-xs text-[#007BFF] font-semibold flex items-center gap-1 hover:underline">
-              View all <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="px-6 pb-6 space-y-2">
-            {sales.length === 0 ? (
-              <p className="text-sm text-[#6c757d] py-6 text-center">No sales yet</p>
-            ) : (
-              sales.slice(0, 5).map((sale) => (
-                <div key={sale.id} className="flex items-center justify-between p-3 rounded-xl bg-[#F8F9FA] text-sm">
-                  <div>
-                    <p className="font-semibold text-[#212529]">{sale.invoice_number}</p>
-                    <p className="text-xs text-[#6c757d]">{sale.customer_name || "Walk-in"} · {moment(sale.created_date).fromNow()}</p>
-                  </div>
-                  <span className="font-bold text-[#212529]">KSh {(sale.grand_total || 0).toLocaleString()}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Low Stock — Floating block grid */}
-      {lowStockProducts.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-          <div className="flex items-center justify-between p-6 pb-3">
-            <h3 className="text-base font-bold text-amber-600 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" /> Low Stock Items ({lowStockProducts.length})
-            </h3>
-            <Link to="/inventory" className="text-xs text-[#007BFF] font-semibold flex items-center gap-1 hover:underline">
-              View inventory <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="px-6 pb-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {lowStockProducts.slice(0, 6).map((p) => (
-                <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-amber-50 text-sm">
-                  <div>
-                    <p className="font-semibold text-[#212529]">{p.name}</p>
-                    <p className="text-xs text-[#6c757d]">{p.sku}</p>
-                  </div>
-                  <span className="text-amber-700 font-bold">{p.current_stock} left</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Quick Adjust Stock Dialog */}
       <QuickAdjustStock open={showQuickAdjust} onClose={() => setShowQuickAdjust(false)} />
     </div>
   );

@@ -10,6 +10,8 @@ import PageHeader from "@/components/shared/PageHeader";
 import { getEffectiveTaxRate } from "@/utils/vat";
 import moment from "moment";
 
+const makeId = (prefix) => `${prefix}_${crypto.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`}`;
+
 export default function OTCSales() {
   const [products, setProducts] = useState([]);
   const [batches, setBatches] = useState([]);
@@ -20,19 +22,22 @@ export default function OTCSales() {
   const [loading, setLoading] = useState(true);
   const [showReceipt, setShowReceipt] = useState(false);
   const [lastSale, setLastSale] = useState(null);
+  const [activeShift, setActiveShift] = useState(null);
   const searchRef = useRef(null);
   const { toast } = useToast();
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [p, b] = await Promise.all([
+        const [p, b, shift] = await Promise.all([
           base44.entities.Product.filter({ status: "active" }, "name", 500),
           base44.entities.Batch.filter({ status: "available" }, "expiry_date", 500),
+          base44.entities.Shift.filter({ status: "open" }, "-created_date", 1),
         ]);
         // OTC products: non-prescription items
         setProducts(p.filter(prod => !prod.is_prescription_required));
         setBatches(b);
+        setActiveShift(shift[0] || null);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     };
@@ -103,36 +108,31 @@ export default function OTCSales() {
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
+    if (!activeShift) {
+      toast({ title: "No active shift", description: "Please open a shift before processing sales.", variant: "destructive" });
+      return;
+    }
     setProcessing(true);
     try {
-      const user = await base44.auth.me();
-      const invoiceNumber = `OTC-${Date.now().toString(36).toUpperCase()}`;
-      const sale = await base44.entities.Sale.create({
-        invoice_number: invoiceNumber, customer_id: "", customer_name: "OTC Walk-in",
-        items: cart, subtotal, total_tax: totalTax, grand_total: grandTotal,
-        payment_method: "cash", payment_status: "paid",
-        cashier_name: user?.full_name || "Staff", status: "completed",
+      const saleId = makeId("sale");
+      const result = await base44.functions.invoke("processSale", {
+        saleId,
+        shiftId: activeShift.id,
+        paymentMethod: "cash",
+        paymentStatus: "paid",
         notes: "Over-the-counter sale",
+        items: cart.map((item) => ({
+          productId: item.product_id,
+          batchId: item.batch_id,
+          quantity: item.quantity,
+          unitPrice: item.unit_price,
+          discount: item.discount || 0,
+          taxRate: item.tax_rate || 0,
+        })),
       });
+      const invoiceNumber = result?.invoiceNumber || saleId;
 
-      for (const item of cart) {
-        const batch = batches.find(b => b.id === item.batch_id);
-        if (batch) {
-          await base44.entities.Batch.update(batch.id, {
-            quantity_sold: (batch.quantity_sold || 0) + item.quantity,
-            quantity_available: batch.quantity_available - item.quantity,
-            status: batch.quantity_available - item.quantity <= 0 ? "depleted" : "available",
-          });
-        }
-        const product = products.find(p => p.id === item.product_id);
-        if (product) {
-          await base44.entities.Product.update(product.id, {
-            current_stock: Math.max(0, (product.current_stock || 0) - item.quantity),
-          });
-        }
-      }
-
-      setLastSale({ ...sale, items: cart, grand_total: grandTotal });
+      setLastSale({ id: saleId, invoice_number: invoiceNumber, items: cart, grand_total: result?.grandTotal ?? grandTotal, created_date: new Date().toISOString() });
       setShowReceipt(true);
       setCart([]);
       toast({ title: "OTC Sale completed", description: invoiceNumber });

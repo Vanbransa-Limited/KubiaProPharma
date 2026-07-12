@@ -19,6 +19,8 @@ const RETURN_REASONS = [
   { value: "other", label: "Other" },
 ];
 
+const makeId = (prefix) => `${prefix}_${crypto.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`}`;
+
 export default function Returns() {
   const [returns, setReturns] = useState([]);
   const [sales, setSales] = useState([]);
@@ -97,73 +99,29 @@ export default function Returns() {
 
   const totalRefund = selectedItems.reduce((s, i) => s + (i.refund_amount || 0), 0);
 
-  const processReturn = async () => {
+  const processReturnViaCallable = async () => {
     if (selectedItems.length === 0) {
       toast({ title: "Select at least one item to return", variant: "destructive" });
       return;
     }
     setProcessing(true);
     try {
-      const user = await base44.auth.me();
-      const returnNumber = `RET-${moment().format("YYMMDDHHmmss")}`;
-
-      // Restore stock for each returned item
-      for (const item of selectedItems) {
-        if (item.batch_id) {
-          const batch = await base44.entities.Batch.get(item.batch_id);
-          if (batch) {
-            await base44.entities.Batch.update(batch.id, {
-              quantity_available: (batch.quantity_available || 0) + item.quantity_returned,
-              quantity_sold: Math.max(0, (batch.quantity_sold || 0) - item.quantity_returned),
-              quantity_returned: (batch.quantity_returned || 0) + item.quantity_returned,
-              status: "available",
-            });
-          }
-        }
-        if (item.product_id) {
-          const product = await base44.entities.Product.get(item.product_id);
-          if (product) {
-            await base44.entities.Product.update(product.id, {
-              current_stock: (product.current_stock || 0) + item.quantity_returned,
-            });
-          }
-        }
-      }
-
-      // Create the return record
-      await base44.entities.SaleReturn.create({
-        return_number: returnNumber,
-        sale_id: selectedSale.id,
-        invoice_number: selectedSale.invoice_number,
-        customer_id: selectedSale.customer_id,
-        customer_name: selectedSale.customer_name,
+      const result = await base44.functions.invoke("processSaleReturn", {
+        returnId: makeId("return"),
+        saleId: selectedSale.id,
+        reason: primaryReason,
+        refundMethod,
+        notes,
         items: selectedItems.map(i => ({
-          product_id: i.product_id,
-          product_name: i.product_name,
-          batch_id: i.batch_id,
-          batch_no: i.batch_no,
-          quantity_returned: i.quantity_returned,
-          unit_price: i.unit_price,
-          refund_amount: i.refund_amount,
+          productId: i.product_id,
+          batchId: i.batch_id,
+          quantityReturned: i.quantity_returned,
+          unitPrice: i.unit_price,
           reason: i.reason,
         })),
-        total_refund: totalRefund,
-        reason: primaryReason,
-        notes,
-        processed_by: user?.full_name || user?.email || "Unknown",
-        refund_method: refundMethod,
-        status: "processed",
       });
 
-      // Update the sale — partial or full return
-      const allReturned = selectedItems.length === selectedSale.items.length &&
-        selectedItems.every(i => i.quantity_returned === i.quantity);
-      await base44.entities.Sale.update(selectedSale.id, {
-        status: allReturned ? "returned" : "partially_returned",
-        payment_status: allReturned ? "refunded" : "partial",
-      });
-
-      toast({ title: "Return processed", description: `${returnNumber} · KSh ${totalRefund.toLocaleString()} refunded` });
+      toast({ title: "Return processed", description: `${result?.returnNumber || "Return"} · KSh ${(result?.totalRefund ?? totalRefund).toLocaleString()} refunded` });
       setStep("list");
       setSelectedSale(null);
       load();
@@ -283,7 +241,7 @@ export default function Returns() {
               <p className="text-xs text-muted-foreground">Total refund</p>
               <p className="text-2xl font-bold text-red-600">KSh {totalRefund.toLocaleString()}</p>
             </div>
-            <Button onClick={processReturn} disabled={processing || selectedItems.length === 0} className="gap-2">
+            <Button onClick={processReturnViaCallable} disabled={processing || selectedItems.length === 0} className="gap-2">
               <RotateCcw className="w-4 h-4" />
               {processing ? "Processing..." : "Process Return"}
             </Button>

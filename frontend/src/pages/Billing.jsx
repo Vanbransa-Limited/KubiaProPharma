@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { CreditCard, Loader2, CheckCircle2, XCircle, Clock, ExternalLink, RefreshCw, Calendar, Users, Sparkles } from "lucide-react";
+import { CreditCard, Loader2, CheckCircle2, XCircle, Clock, RefreshCw, Calendar, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 
 const PLAN_META = {
@@ -28,14 +27,15 @@ function formatDate(dateStr) {
 export default function Billing() {
   const [subscription, setSubscription] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [portalLoading, setPortalLoading] = useState(false);
+  const [payLoading, setPayLoading] = useState(false);
   const { toast } = useToast();
 
   const loadSubscription = async () => {
     setLoading(true);
     try {
       const subs = await base44.entities.Subscription.list("-created_date", 10);
-      setSubscription(subs[0] || null);
+      const active = subs.find((s) => ["active", "trialing", "past_due"].includes(s.status)) || subs[0] || null;
+      setSubscription(active);
     } catch (e) {
       // error loading
     } finally {
@@ -43,25 +43,50 @@ export default function Billing() {
     }
   };
 
-  useEffect(() => { loadSubscription(); }, []);
+  // On return from Paystack, confirm the payment then refresh.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref") || params.get("reference");
+    const finish = async () => {
+      if (ref) {
+        try {
+          const res = await base44.functions.invoke("verifyPayment", { reference: ref });
+          if (res.status === "success") {
+            toast({ title: "Payment confirmed", description: "Your subscription is active." });
+          } else if (res.status !== "success") {
+            toast({ title: "Payment not completed", description: `Status: ${res.status}`, variant: "destructive" });
+          }
+        } catch (e) {
+          toast({ title: "Could not verify payment", description: e.message, variant: "destructive" });
+        }
+        window.history.replaceState({}, "", "/billing");
+      }
+      await loadSubscription();
+    };
+    finish();
+  }, []);
 
-  const openPortal = async () => {
-    if (window.self !== window.top) {
-      toast({ title: "Unavailable in preview", description: "Open the published app to manage billing.", variant: "destructive" });
+  // Start a Paystack payment for the current plan/cycle (renewal or reactivation).
+  const handlePayNow = async () => {
+    if (!subscription?.plan_id) {
+      toast({ title: "No plan to renew", description: "Choose a plan first.", variant: "destructive" });
       return;
     }
-    setPortalLoading(true);
+    setPayLoading(true);
     try {
-      const response = await base44.functions.invoke("stripePortal", { return_url: window.location.origin + "/billing" });
-      if (response.data?.url) {
-        window.location.href = response.data.url;
+      const response = await base44.functions.invoke("initializeSubscriptionPayment", {
+        plan_id: subscription.plan_id,
+        billing_cycle: subscription.billing_cycle || "monthly",
+      });
+      if (response.authorization_url) {
+        window.location.href = response.authorization_url;
       } else {
-        throw new Error("No portal URL returned");
+        throw new Error("No checkout URL returned");
       }
     } catch (e) {
-      toast({ title: "Could not open portal", description: e.message || "Please try again.", variant: "destructive" });
+      toast({ title: "Could not start payment", description: e.message || "Please try again.", variant: "destructive" });
     } finally {
-      setPortalLoading(false);
+      setPayLoading(false);
     }
   };
 
@@ -130,11 +155,16 @@ export default function Billing() {
           <Card className="p-6">
             <h3 className="font-semibold mb-2">Manage Subscription</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              Use the Stripe customer portal to update payment methods, change plans, download invoices, or cancel your subscription.
+              Renew your current plan by M-Pesa, card, or bank, or switch plans at any time.
             </p>
-            <Button onClick={openPortal} disabled={portalLoading} className="w-full sm:w-auto">
-              {portalLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Opening...</> : <><ExternalLink className="w-4 h-4" /> Manage in Stripe Portal</>}
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button onClick={handlePayNow} disabled={payLoading} className="w-full sm:w-auto">
+                {payLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Starting...</> : <><CreditCard className="w-4 h-4" /> Renew / Pay now</>}
+              </Button>
+              <Button variant="outline" asChild className="w-full sm:w-auto">
+                <a href="/pricing">Change plan</a>
+              </Button>
+            </div>
           </Card>
         </div>
       ) : (
