@@ -55,13 +55,14 @@ Config for the emulator lives in git-ignored local files:
 |---|---|
 | Org | `org1` (Test Pharmacy) |
 | Admin user | `admin@test.dev` / `password123`, uid `admin-uid`, claims `{orgId:"org1", role:"admin"}` |
+| Super admin | `superadmin@test.dev` / `password123`, uid `super-admin-uid`, claims `{orgId:"platform", role:"admin", platformRole:"super_admin"}` |
 | Products | `prodA` Paracetamol (stock 100), `prodB` Morphine (controlled, stock 20) |
 | Batches | `B1` (prodA, 100), `B2` (prodB, 20) |
 | Customer | `C1` Jane Doe · Shift | `S1` (open) |
 
 Money is stored as **integer cents** everywhere (e.g. `selling_price: 50000` = KES 500.00).
 
-## Deploy (when the real Firebase project is available)
+## Deploy (when the real F.irebase project is available)
 
 ```bash
 # from repo root

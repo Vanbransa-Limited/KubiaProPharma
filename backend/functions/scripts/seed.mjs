@@ -1,5 +1,5 @@
-// Seeds the local emulator with one org, an admin user (with claims), products,
-// batches, a customer, and an open shift. Run against the emulator only.
+// Seeds the local emulator with one org admin plus a platform super admin,
+// products, batches, a customer, and an open shift. Run against the emulator only.
 process.env.FIRESTORE_EMULATOR_HOST ||= "127.0.0.1:8080";
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= "127.0.0.1:9099";
 
@@ -10,6 +10,8 @@ const auth = admin.auth();
 
 const ORG = "org1";
 const UID = "admin-uid";
+const SUPER_ORG = "platform";
+const SUPER_UID = "super-admin-uid";
 
 async function main() {
   await auth.createUser({ uid: UID, email: "admin@test.dev", password: "password123" }).catch(async (e) => {
@@ -18,8 +20,59 @@ async function main() {
   });
   await auth.setCustomUserClaims(UID, { orgId: ORG, role: "admin" });
 
+  // Worker accounts in the same org, for testing the role-based UI.
+  const STAFF = [
+    { uid: "cashier-uid", email: "cashier@test.dev", role: "cashier", full_name: "Casey Cashier" },
+    { uid: "pharmacist-uid", email: "pharmacist@test.dev", role: "pharmacist", full_name: "Pat Pharmacist" },
+  ];
+  for (const s of STAFF) {
+    await auth.createUser({ uid: s.uid, email: s.email, password: "password123" }).catch((e) => {
+      if (e.code === "auth/uid-already-exists") return;
+      throw e;
+    });
+    await auth.setCustomUserClaims(s.uid, { orgId: ORG, role: s.role });
+    await db.doc(`users/${s.uid}`).set({ orgId: ORG, role: s.role, email: s.email, full_name: s.full_name });
+    await db.doc(`organizations/${ORG}/memberships/${s.uid}`).set({
+      orgId: ORG, uid: s.uid, role: s.role, role_key: s.role, status: "active",
+      email: s.email, full_name: s.full_name, permissions: [],
+    });
+  }
+
+  await auth.createUser({ uid: SUPER_UID, email: "superadmin@test.dev", password: "password123" }).catch(async (e) => {
+    if (e.code === "auth/uid-already-exists") return;
+    throw e;
+  });
+  await auth.setCustomUserClaims(SUPER_UID, {
+    orgId: SUPER_ORG,
+    role: "admin",
+    platformRole: "super_admin",
+  });
+
   await db.doc(`organizations/${ORG}`).set({ name: "Test Pharmacy", reportEmail: "owner@test.dev" });
   await db.doc(`users/${UID}`).set({ orgId: ORG, role: "admin", email: "admin@test.dev" });
+  await db.doc(`organizations/${SUPER_ORG}`).set({
+    name: "Kubia Platform",
+    slug: "kubia-platform",
+    status: "active",
+    subscription_status: "internal",
+    reportEmail: "platform@test.dev",
+  });
+  await db.doc(`users/${SUPER_UID}`).set({
+    orgId: SUPER_ORG,
+    role: "admin",
+    platformRole: "super_admin",
+    email: "superadmin@test.dev",
+  });
+  await db.doc(`organizations/${SUPER_ORG}/memberships/${SUPER_UID}`).set({
+    orgId: SUPER_ORG,
+    uid: SUPER_UID,
+    role: "admin",
+    role_key: "platform_super_admin",
+    permissions: ["platform:*"],
+    status: "active",
+    email: "superadmin@test.dev",
+    full_name: "Platform Super Admin",
+  });
 
   // prices/stock in integer cents where money.
   await db.doc("products/prodA").set({

@@ -9,14 +9,21 @@ export { processSale } from "./callable/processSale";
 export { processSaleReturn } from "./callable/processSaleReturn";
 export { adjustStock } from "./callable/adjustStock";
 export { setUserRole } from "./callable/setUserRole";
+export { inviteStaff } from "./callable/inviteStaff";
+export { removeStaff } from "./callable/removeStaff";
+export { bootstrapOrganization } from "./callable/bootstrapOrganization";
+export { getPlatformOverview, listPlatformOrganizations, listPlatformStaff } from "./callable/platformConsole";
+export { setPlatformRole, revokePlatformRole } from "./callable/platformStaff";
+export { getPlatformSettings, updatePlatformSettings } from "./callable/platformSettings";
+export { logOrgSupportContact } from "./callable/platformSupport";
 export { invokeLLM } from "./callable/invokeLLM";
 export { shareDocument } from "./callable/shareDocument";
-export { createCheckoutSession } from "./callable/createCheckoutSession";
-export { createBillingPortalSession } from "./callable/createBillingPortalSession";
+export { initializeSubscriptionPayment, verifyPayment } from "./callable/subscriptionPayments";
+export { initiatePosPayment } from "./callable/posPayments";
 export { runAutoReorderNow, runLowStockScanNow } from "./callable/runJobs";
 
 // ---- HTTP (external webhook) ----
-export { stripeWebhook } from "./http/stripeWebhook";
+export { paystackWebhook } from "./http/paystackWebhook";
 
 // ---- Scheduled ----
 export {

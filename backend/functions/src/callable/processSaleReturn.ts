@@ -91,6 +91,13 @@ export const processSaleReturn = onCall(async (req: CallableRequest) => {
         reason: it.reason ?? input.reason,
       };
     });
+    const allReturned = Array.isArray(sale.items)
+      && input.items.length === sale.items.length
+      && input.items.every((returned) => sale.items.some((sold: FirebaseFirestore.DocumentData) => (
+        sold.product_id === returned.productId
+        && sold.batch_id === returned.batchId
+        && Number(sold.quantity ?? 0) === returned.quantityReturned
+      )));
 
     const now = Timestamp.now();
     const nextSeq = Number(counterSnap.data()?.seq ?? 0) + 1;
@@ -112,7 +119,11 @@ export const processSaleReturn = onCall(async (req: CallableRequest) => {
     if (customerRef) {
       t.update(customerRef, { total_purchases: FieldValue.increment(-totalRefund), updatedAt: now });
     }
-    t.update(saleRef, { status: "returned", updatedAt: now });
+    t.update(saleRef, {
+      status: allReturned ? "returned" : "partially_returned",
+      payment_status: allReturned ? "refunded" : "partial",
+      updatedAt: now,
+    });
     t.set(counterRef, { orgId, seq: nextSeq, updatedAt: now }, { merge: true });
 
     t.create(returnRef, {
