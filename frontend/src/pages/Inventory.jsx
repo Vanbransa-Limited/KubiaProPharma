@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { ClipboardList, Plus, Search, AlertTriangle, Calendar, Scan, QrCode, SlidersHorizontal } from "lucide-react";
+import { ClipboardList, Plus, Search, AlertTriangle, Scan, QrCode, SlidersHorizontal, XCircle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import QRScanner from "@/components/shared/QRScanner";
 import QRCodeDisplay from "@/components/shared/QRCodeDisplay";
@@ -101,15 +103,27 @@ export default function Inventory() {
     } finally { setSaving(false); }
   };
 
+  const statusTone = (s) => ({ available: "success", low: "warning", expired: "danger", quarantined: "warning", depleted: "muted" }[s] || "muted");
+  const expiringSoon = batches.filter(b => ["warning", "critical"].includes(getExpiryStatus(b.expiry_date))).length;
+  const expiredCount = batches.filter(b => getExpiryStatus(b.expiry_date) === "expired").length;
+  const availableUnits = batches.reduce((s, b) => s + (b.quantity_available || 0), 0);
+
   if (loading) {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Inventory & Batches" subtitle={`${batches.length} batches tracked`}>
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Add Batch</Button>
       </PageHeader>
+
+      <StatStrip items={[
+        { label: "Batches", value: batches.length, icon: ClipboardList, chip: "bg-primary/10 text-primary" },
+        { label: "Expiring ≤90d", value: expiringSoon, icon: AlertTriangle, chip: "bg-warning/10 text-warning" },
+        { label: "Expired", value: expiredCount, icon: XCircle, chip: "bg-danger/10 text-danger" },
+        { label: "Units available", value: availableUnits.toLocaleString(), icon: Package, chip: "bg-success/10 text-success" },
+      ]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       <div className="lg:col-span-2 space-y-5">
@@ -135,20 +149,20 @@ export default function Inventory() {
         </Select>
       </div>
 
-      <div className="bg-card rounded-xl border overflow-hidden">
+      <div className="bg-card rounded-2xl border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-3 font-medium text-muted-foreground">Product</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Batch No</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Expiry</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Received</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Available</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Sold</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Location</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Actions</th>
+              <tr className="border-b bg-secondary/60">
+                <th className="text-left p-3 font-semibold text-muted-foreground">Product</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Batch No</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Expiry</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Received</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Available</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Sold</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Location</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Status</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -169,23 +183,18 @@ export default function Inventory() {
                   </td>
                     <td className="p-3">
                       <span className={`flex items-center gap-1 ${
-                        expiryStatus === "expired" ? "text-red-600" : expiryStatus === "critical" ? "text-amber-600" : ""
+                        expiryStatus === "expired" ? "text-danger font-semibold" : expiryStatus === "critical" ? "text-warning font-semibold" : ""
                       }`}>
                         {expiryStatus !== "ok" && <AlertTriangle className="w-3.5 h-3.5" />}
                         {moment(b.expiry_date).format("MMM YYYY")}
                       </span>
                     </td>
-                    <td className="p-3 text-right">{b.quantity_received}</td>
-                    <td className="p-3 text-right font-semibold">{b.quantity_available}</td>
-                    <td className="p-3 text-right text-muted-foreground">{b.quantity_sold || 0}</td>
+                    <td className="p-3 text-right tabular-nums">{b.quantity_received}</td>
+                    <td className="p-3 text-right font-semibold tabular-nums">{b.quantity_available}</td>
+                    <td className="p-3 text-right text-muted-foreground tabular-nums">{b.quantity_sold || 0}</td>
                     <td className="p-3 text-muted-foreground">{b.location || "—"}</td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        b.status === "available" ? "bg-emerald-50 text-emerald-700" :
-                        b.status === "expired" ? "bg-red-50 text-red-700" :
-                        b.status === "quarantined" ? "bg-purple-50 text-purple-700" :
-                        "bg-gray-100 text-gray-600"
-                      }`}>{b.status}</span>
+                      <Pill tone={statusTone(b.status)}>{b.status}</Pill>
                       </td>
                       <td className="p-3 text-right">
                       <button onClick={() => setAdjustBatch(b)} className="p-1.5 rounded-lg hover:bg-primary/5" title="Adjust stock">
@@ -270,11 +279,8 @@ export default function Inventory() {
               <div className="flex justify-between"><span className="text-muted-foreground">Expiry</span><span>{moment(verifiedBatch.expiry_date).format("DD MMM YYYY")}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Available</span><span className="font-semibold">{verifiedBatch.quantity_available} units</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Location</span><span>{verifiedBatch.location || "—"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Status</span>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                  verifiedBatch.status === "available" ? "bg-emerald-50 text-emerald-700" :
-                  verifiedBatch.status === "expired" ? "bg-red-50 text-red-700" : "bg-gray-100 text-gray-600"
-                }`}>{verifiedBatch.status}</span>
+              <div className="flex justify-between items-center"><span className="text-muted-foreground">Status</span>
+                <Pill tone={statusTone(verifiedBatch.status)}>{verifiedBatch.status}</Pill>
               </div>
             </div>
           )}

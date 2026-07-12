@@ -1,31 +1,78 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Building2, Loader2, ShieldCheck } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { refreshClaims } from '@/api/firebase';
+import { useAuth } from '@/lib/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-const UserNotRegisteredError = () => {
+export default function UserNotRegisteredError() {
+  const { user, logout } = useAuth();
+  const [organizationName, setOrganizationName] = useState('');
+  const [fullName, setFullName] = useState(user?.full_name || '');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSetup = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await base44.functions.invoke('bootstrapOrganization', {
+        organizationName,
+        fullName,
+      });
+      await refreshClaims();
+      window.location.href = '/dashboard';
+    } catch (err) {
+      setError(err.message || 'Could not complete setup');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-white to-slate-50">
-      <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg border border-slate-100">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-6 rounded-full bg-orange-100">
-            <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-card border rounded-xl shadow-sm p-8">
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 text-primary mb-4">
+            <Building2 className="w-7 h-7" />
           </div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-4">Access Restricted</h1>
-          <p className="text-slate-600 mb-8">
-            You are not registered to use this application. Please contact the app administrator to request access.
+          <h1 className="text-2xl font-bold">Set up your pharmacy</h1>
+          <p className="text-sm text-muted-foreground mt-2">
+            Finish one quick step to start your 7-day premium trial.
           </p>
-          <div className="p-4 bg-slate-50 rounded-md text-sm text-slate-600">
-            <p>If you believe this is an error, you can:</p>
-            <ul className="list-disc list-inside mt-2 space-y-1">
-              <li>Verify you are logged in with the correct account</li>
-              <li>Contact the app administrator for access</li>
-              <li>Try logging out and back in again</li>
-            </ul>
-          </div>
         </div>
+
+        <form onSubmit={handleSetup} className="space-y-4">
+          {error && <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
+          <div>
+            <Label>Your Name</Label>
+            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Doe" required />
+          </div>
+          <div>
+            <Label>Pharmacy Name</Label>
+            <Input value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="Sunrise Pharmacy" required />
+          </div>
+
+          <div className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 font-medium text-foreground">
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              What happens next
+            </div>
+            <p className="mt-2">We will create your pharmacy workspace, make you the first admin, and activate a 7-day premium trial automatically.</p>
+          </div>
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Creating workspace...</> : 'Start 7-day premium trial'}
+          </Button>
+        </form>
+
+        <Button variant="ghost" className="w-full mt-3" onClick={() => logout()}>
+          Use a different account
+        </Button>
       </div>
     </div>
   );
-};
-
-export default UserNotRegisteredError;
+}

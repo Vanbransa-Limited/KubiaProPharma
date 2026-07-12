@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Truck, Plus, Search, Edit2, Trash2 } from "lucide-react";
+import { Truck, Plus, Search, Edit2, Trash2, Users, Mail, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 
 const emptySupplier = { name: "", contact_person: "", phone: "", email: "", address: "", gst_number: "", payment_terms: "" };
@@ -66,28 +67,39 @@ export default function Suppliers() {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
+  const withContact = suppliers.filter(s => s.contact_person).length;
+  const withEmail = suppliers.filter(s => s.email).length;
+  const withTerms = suppliers.filter(s => s.payment_terms).length;
+
   return (
-    <div className="p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Suppliers" subtitle={`${suppliers.length} suppliers`}>
         <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" /> Add Supplier</Button>
       </PageHeader>
+
+      <StatStrip items={[
+        { label: "Suppliers", value: suppliers.length, icon: Truck, chip: "bg-primary/10 text-primary" },
+        { label: "With contact", value: withContact, icon: Users, chip: "bg-success/10 text-success" },
+        { label: "With email", value: withEmail, icon: Mail, chip: "bg-primary/10 text-primary" },
+        { label: "Payment terms set", value: withTerms, icon: FileText, chip: "bg-warning/10 text-warning" },
+      ]} />
 
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input placeholder="Search suppliers..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
       </div>
 
-      <div className="bg-card rounded-xl border overflow-hidden">
+      <div className="bg-card rounded-2xl border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-3 font-medium text-muted-foreground">Supplier</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Contact</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Phone</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Email</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Terms</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Actions</th>
+              <tr className="border-b bg-secondary/60">
+                <th className="text-left p-3 font-semibold text-muted-foreground">Supplier</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Contact</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Phone</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Email</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground">Terms</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -102,8 +114,8 @@ export default function Suppliers() {
                   <td className="p-3 text-muted-foreground">{s.payment_terms || "—"}</td>
                   <td className="p-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => openEdit(s)} className="p-1.5 rounded-lg hover:bg-muted"><Edit2 className="w-3.5 h-3.5 text-muted-foreground" /></button>
-                      <button onClick={() => handleDelete(s.id)} className="p-1.5 rounded-lg hover:bg-red-50"><Trash2 className="w-3.5 h-3.5 text-red-400" /></button>
+                      <button onClick={() => openEdit(s)} className="p-1.5 rounded-lg hover:bg-secondary"><Edit2 className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                      <button onClick={() => handleDelete(s.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </td>
                 </tr>

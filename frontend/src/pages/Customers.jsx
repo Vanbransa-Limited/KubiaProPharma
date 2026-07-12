@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Users, Plus, Search, Edit2, Trash2, Award } from "lucide-react";
+import { Users, Plus, Search, Edit2, Trash2, Award, TrendingUp, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 
 const emptyCustomer = { name: "", phone: "", email: "", address: "", notes: "" };
@@ -66,11 +67,22 @@ export default function Customers() {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
+  const totalSpend = customers.reduce((s, c) => s + (c.total_purchases || 0), 0);
+  const totalPoints = customers.reduce((s, c) => s + (c.loyalty_points || 0), 0);
+  const repeatCustomers = customers.filter(c => (c.visit_count || 0) > 1).length;
+
   return (
-    <div className="p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Customers" subtitle={`${customers.length} customers`}>
         <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" /> Add Customer</Button>
       </PageHeader>
+
+      <StatStrip items={[
+        { label: "Customers", value: customers.length, icon: Users, chip: "bg-primary/10 text-primary" },
+        { label: "Repeat", value: repeatCustomers, icon: Repeat, chip: "bg-success/10 text-success" },
+        { label: "Loyalty points", value: totalPoints.toLocaleString(), icon: Award, chip: "bg-warning/10 text-warning" },
+        { label: "Lifetime value", value: `KSh ${totalSpend.toLocaleString()}`, icon: TrendingUp, chip: "bg-success/10 text-success" },
+      ]} />
 
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -81,10 +93,10 @@ export default function Customers() {
         {filtered.length === 0 ? (
           <div className="col-span-full text-center text-muted-foreground py-12">No customers found</div>
         ) : filtered.map(c => (
-          <div key={c.id} className="bg-card rounded-xl border p-5 hover:shadow-sm transition-shadow">
+          <div key={c.id} className="bg-card rounded-2xl border p-5 hover:shadow-sm transition-shadow">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                   <span className="text-sm font-bold text-primary">{c.name?.[0]?.toUpperCase()}</span>
                 </div>
                 <div>
@@ -93,22 +105,22 @@ export default function Customers() {
                 </div>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-muted"><Edit2 className="w-3.5 h-3.5 text-muted-foreground" /></button>
-                <button onClick={() => handleDelete(c.id)} className="p-1.5 rounded-lg hover:bg-red-50"><Trash2 className="w-3.5 h-3.5 text-red-400" /></button>
+                <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-secondary"><Edit2 className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                <button onClick={() => handleDelete(c.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div className="p-2 rounded-lg bg-muted/50">
+              <div className="p-2 rounded-xl bg-secondary/70">
                 <p className="text-xs text-muted-foreground">Purchases</p>
-                <p className="font-bold text-sm">KSh {(c.total_purchases || 0).toLocaleString()}</p>
+                <p className="font-bold text-sm tabular-nums">KSh {(c.total_purchases || 0).toLocaleString()}</p>
               </div>
-              <div className="p-2 rounded-lg bg-muted/50">
+              <div className="p-2 rounded-xl bg-secondary/70">
                 <p className="text-xs text-muted-foreground">Visits</p>
-                <p className="font-bold text-sm">{c.visit_count || 0}</p>
+                <p className="font-bold text-sm tabular-nums">{c.visit_count || 0}</p>
               </div>
-              <div className="p-2 rounded-lg bg-amber-50">
+              <div className="p-2 rounded-xl bg-warning/10">
                 <p className="text-xs text-muted-foreground flex items-center justify-center gap-1"><Award className="w-3 h-3" /> Points</p>
-                <p className="font-bold text-sm text-amber-700">{c.loyalty_points || 0}</p>
+                <p className="font-bold text-sm text-warning tabular-nums">{c.loyalty_points || 0}</p>
               </div>
             </div>
           </div>

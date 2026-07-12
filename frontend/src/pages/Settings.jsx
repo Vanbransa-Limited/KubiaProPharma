@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Settings as SettingsIcon, Shield, Clock } from "lucide-react";
+import { Sun, Moon } from "lucide-react";
+import { useTheme } from "next-themes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/shared/PageHeader";
 import moment from "moment";
 
@@ -9,6 +12,8 @@ export default function Settings() {
   const [user, setUser] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   useEffect(() => {
     const load = async () => {
@@ -39,10 +44,10 @@ export default function Settings() {
           <TabsTrigger value="audit">Audit Log</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="profile">
-          <div className="bg-card rounded-xl border p-6 space-y-4">
+        <TabsContent value="profile" className="space-y-4">
+          <div className="bg-card rounded-2xl border p-6 space-y-4">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
                 <span className="text-2xl font-bold text-primary">{user?.full_name?.[0]?.toUpperCase() || "U"}</span>
               </div>
               <div>
@@ -50,6 +55,24 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium capitalize mt-1 inline-block">{user?.role || "user"}</span>
               </div>
+            </div>
+          </div>
+
+          {/* Appearance — theme preference lives here, not in the sidebar. */}
+          <div className="bg-card rounded-2xl border p-6">
+            <h3 className="font-bold mb-1">Appearance</h3>
+            <p className="text-sm text-muted-foreground mb-4">Choose how Kubia looks on this device.</p>
+            <div className="flex items-center justify-between rounded-xl border p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-secondary grid place-items-center">
+                  {isDark ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
+                </div>
+                <div>
+                  <Label htmlFor="dark-mode" className="font-semibold">Dark mode</Label>
+                  <p className="text-xs text-muted-foreground">{isDark ? "On — warm dark theme" : "Off — light theme"}</p>
+                </div>
+              </div>
+              <Switch id="dark-mode" checked={isDark} onCheckedChange={(v) => setTheme(v ? "dark" : "light")} />
             </div>
           </div>
         </TabsContent>

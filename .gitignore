@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+pglite-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment / secrets
+.env
+.env.*
+.secret.local
+.runtimeconfig.json
+
+# Firebase emulator artifacts
+.firebase/
+*-debug.log
+firebase-export-*/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.suo
+*.sw?
+.vscode/
+!.vscode/extensions.json
+
+# Backups
+*.bak
+
+# Code review graph
+.code-review-graph/
+
+# Third-party AI assistant tool configs (auto-generated)
+.gemini/
+.kiro/
+.qoder/
+.claude/
+.cursorrules
+.windsurfrules
+.opencode.json
+GEMINI.md
+QODER.md
+.github/code-review-graph.instruction.md

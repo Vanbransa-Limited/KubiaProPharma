@@ -6,7 +6,7 @@ import { runAutoReorder } from "../core/reorder";
 import { notifyOverdue } from "../core/subscriptions";
 import { sendDailyReport } from "../core/dailyReport";
 import { sendRefills } from "../core/refill";
-import { STRIPE_SECRET_KEY, RESEND_API_KEY } from "../lib/secrets";
+import { PAYSTACK_SECRET_KEY, RESEND_API_KEY } from "../lib/secrets";
 
 const NAIROBI = "Africa/Nairobi";
 
@@ -28,7 +28,7 @@ export const scheduledLowStockAlerts = onSchedule(
 );
 
 export const scheduledOverdueSubscriptions = onSchedule(
-  { schedule: "0 8 * * *", timeZone: NAIROBI, secrets: [STRIPE_SECRET_KEY, RESEND_API_KEY] },
+  { schedule: "0 8 * * *", timeZone: NAIROBI, secrets: [PAYSTACK_SECRET_KEY, RESEND_API_KEY] },
   async () => { logger.info("overdueSubs", { results: await forEachOrg((o) => notifyOverdue(o.id)) }); },
 );
 

@@ -1,8 +1,12 @@
 // Inspired by react-hot-toast library
 import { useState, useEffect } from "react";
 
-const TOAST_LIMIT = 20;
-const TOAST_REMOVE_DELAY = 1000000;
+const TOAST_LIMIT = 3;
+// How long a dismissed toast stays mounted (exit animation), then it's removed.
+const TOAST_REMOVE_DELAY = 300;
+// Auto-dismiss: default lifetime per toast; errors stay a little longer.
+const TOAST_AUTO_DISMISS = 3500;
+const TOAST_AUTO_DISMISS_DESTRUCTIVE = 6000;
 
 const actionTypes = {
   ADD_TOAST: "ADD_TOAST",
@@ -110,7 +114,7 @@ function dispatch(action) {
   });
 }
 
-function toast({ ...props }) {
+function toast({ duration, ...props }) {
   const id = genId();
 
   const update = (props) =>
@@ -133,6 +137,14 @@ function toast({ ...props }) {
       },
     },
   });
+
+  // Auto-dismiss so alerts time out on their own; pass duration to override,
+  // or duration: Infinity for a sticky toast.
+  const lifetime =
+    duration ?? (props.variant === "destructive" ? TOAST_AUTO_DISMISS_DESTRUCTIVE : TOAST_AUTO_DISMISS);
+  if (Number.isFinite(lifetime)) {
+    setTimeout(dismiss, lifetime);
+  }
 
   return {
     id,

@@ -26,8 +26,6 @@ const COLLECTIONS = {
 const FUNCTION_MAP = {
   checkLowStockAlerts: 'runLowStockScanNow',
   autoReorder: 'runAutoReorderNow',
-  stripePortal: 'createBillingPortalSession',
-  stripeCheckout: 'createCheckoutSession',
   sendSupplierPOEmail: null, // now a Firestore trigger; not client-callable
   shareHospitalDocument: 'shareDocument',
 };
@@ -157,6 +155,7 @@ async function currentUserProfile() {
     full_name: user.displayName,
     role: token.claims.role ?? null,
     orgId: token.claims.orgId ?? null,
+    platformRole: token.claims.platformRole ?? null,
   };
 }
 

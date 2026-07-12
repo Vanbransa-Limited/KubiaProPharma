@@ -18,6 +18,7 @@ export default function Login() {
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
+      // Land on '/' so HomeRoute redirects by role (cashier/pharmacist → POS, admin → dashboard).
       window.location.href = '/';
     } catch (err) {
       setError(err.message || 'Invalid credentials');
@@ -27,7 +28,7 @@ export default function Login() {
   };
 
   const handleGoogleLogin = () => {
-    base44.auth.loginWithProvider('google', '/');
+    base44.auth.loginWithProvider('google', '/dashboard');
   };
 
   return (

@@ -5,17 +5,14 @@ import { requireActor, requireRole } from "../lib/auth";
 
 const Input = z.object({
   targetUid: z.string().min(1),
-  role: z.enum(["admin", "pharmacist", "cashier"]),
+  role: z.enum(["admin", "manager", "pharmacist", "cashier"]),
 });
 
 /**
  * Admin assigns a role to another user in their own org. Sets the { orgId, role }
- * custom claims that Firestore rules and requireActor depend on, and mirrors the
- * membership to the users/{uid} document.
- *
- * Note: the very first admin of a new org is bootstrapped out-of-band (seed
- * script in the emulator; a protected provisioning step in production) since
- * that user has no claims yet.
+ * custom claims that Firestore rules and requireActor depend on, mirrors the
+ * membership to the users/{uid} document, and keeps an org-scoped membership
+ * record for the upcoming granular RBAC model.
  */
 export const setUserRole = onCall(async (req: CallableRequest) => {
   const actor = requireActor(req);
@@ -35,6 +32,20 @@ export const setUserRole = onCall(async (req: CallableRequest) => {
     {
       orgId: actor.orgId,
       role,
+      email: target.email ?? null,
+      full_name: target.displayName ?? null,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+  await db.collection("organizations").doc(actor.orgId).collection("memberships").doc(targetUid).set(
+    {
+      orgId: actor.orgId,
+      uid: targetUid,
+      role,
+      role_key: role,
+      permissions: [],
+      status: "active",
       email: target.email ?? null,
       full_name: target.displayName ?? null,
       updatedAt: FieldValue.serverTimestamp(),
