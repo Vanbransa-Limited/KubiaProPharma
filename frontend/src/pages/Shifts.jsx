@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Clock, Play, Square, AlertTriangle, CheckCircle2, ChevronRight } from "lucide-react";
+import { Clock, Play, Square, AlertTriangle, CheckCircle2, ChevronRight, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+
+const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function Shifts() {
   const [shifts, setShifts] = useState([]);
@@ -97,8 +101,11 @@ export default function Shifts() {
 
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
 
+  const totalShiftSales = shifts.reduce((s, sh) => s + (sh.total_sales || 0), 0);
+  const flaggedVariances = shifts.filter(sh => Math.abs(sh.variance || 0) > 100).length;
+
   return (
-    <div className="p-6 space-y-4 max-w-[1200px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Shifts & Cash Drawer" subtitle="Manage cashier shifts and end-of-day reconciliation">
         {activeShift ? (
           <Button variant="destructive" className="gap-2" onClick={() => setShowClose(true)}><Square className="w-4 h-4" /> Close Shift</Button>
@@ -107,10 +114,17 @@ export default function Shifts() {
         )}
       </PageHeader>
 
+      <StatStrip items={[
+        { label: "Shifts logged", value: shifts.length, icon: Clock, chip: "bg-primary/10 text-primary" },
+        { label: "Open shifts", value: activeShift ? 1 : 0, icon: Play, chip: "bg-success/10 text-success" },
+        { label: "Total sales", value: `KSh ${totalShiftSales.toLocaleString()}`, icon: Coins, chip: "bg-primary/10 text-primary" },
+        { label: "Flagged variances", value: flaggedVariances, icon: AlertTriangle, chip: "bg-warning/10 text-warning" },
+      ]} />
+
       {activeShift && (
-        <div className="rounded-xl border border-primary/30 bg-primary/5 p-5">
+        <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
           <div className="flex items-center gap-2 mb-3">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
             <span className="text-sm font-semibold">Active Shift — {activeShift.cashier_name}</span>
             <span className="text-xs text-muted-foreground">Started {moment(activeShift.start_time).format("DD MMM YYYY, HH:mm")}</span>
           </div>
@@ -118,40 +132,41 @@ export default function Shifts() {
             const data = computeShiftData(activeShift);
             return (
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                <div className="rounded-lg bg-card border p-3"><p className="text-xs text-muted-foreground">Opening Float</p><p className="text-lg font-bold">KSh {(activeShift.opening_float || 0).toLocaleString()}</p></div>
-                <div className="rounded-lg bg-card border p-3"><p className="text-xs text-muted-foreground">Cash Sales</p><p className="text-lg font-bold text-emerald-600">KSh {data.cashSales.toLocaleString()}</p></div>
-                <div className="rounded-lg bg-card border p-3"><p className="text-xs text-muted-foreground">Card Sales</p><p className="text-lg font-bold">KSh {data.cardSales.toLocaleString()}</p></div>
-                <div className="rounded-lg bg-card border p-3"><p className="text-xs text-muted-foreground">Mpesa Sales</p><p className="text-lg font-bold">KSh {data.mpesaSales.toLocaleString()}</p></div>
-                <div className="rounded-lg bg-card border p-3"><p className="text-xs text-muted-foreground">Expected Cash</p><p className="text-lg font-bold text-primary">KSh {data.expectedCash.toLocaleString()}</p></div>
+                <div className="rounded-xl bg-card border p-3"><p className="text-xs text-muted-foreground">Opening Float</p><p className="text-lg font-bold tabular-nums">KSh {(activeShift.opening_float || 0).toLocaleString()}</p></div>
+                <div className="rounded-xl bg-card border p-3"><p className="text-xs text-muted-foreground">Cash Sales</p><p className="text-lg font-bold text-success tabular-nums">KSh {data.cashSales.toLocaleString()}</p></div>
+                <div className="rounded-xl bg-card border p-3"><p className="text-xs text-muted-foreground">Card Sales</p><p className="text-lg font-bold tabular-nums">KSh {data.cardSales.toLocaleString()}</p></div>
+                <div className="rounded-xl bg-card border p-3"><p className="text-xs text-muted-foreground">Mpesa Sales</p><p className="text-lg font-bold tabular-nums">KSh {data.mpesaSales.toLocaleString()}</p></div>
+                <div className="rounded-xl bg-card border p-3"><p className="text-xs text-muted-foreground">Expected Cash</p><p className="text-lg font-bold text-primary tabular-nums">KSh {data.expectedCash.toLocaleString()}</p></div>
               </div>
             );
           })()}
         </div>
       )}
 
-      <div className="rounded-xl border">
+      <div className={`${card} overflow-hidden`}>
         <div className="p-4 border-b"><h3 className="text-sm font-semibold">Shift History</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="p-3 font-medium">Cashier</th><th className="p-3 font-medium">Start</th><th className="p-3 font-medium">End</th>
-              <th className="p-3 font-medium text-right">Opening</th><th className="p-3 font-medium text-right">Cash Sales</th>
-              <th className="p-3 font-medium text-right">Total</th><th className="p-3 font-medium text-right">Variance</th><th className="p-3 font-medium">Txns</th><th className="p-3 font-medium">Status</th><th></th>
+            <thead><tr className="border-b bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+              <th className="p-3 font-semibold">Cashier</th><th className="p-3 font-semibold">Start</th><th className="p-3 font-semibold">End</th>
+              <th className="p-3 font-semibold text-right">Opening</th><th className="p-3 font-semibold text-right">Cash Sales</th>
+              <th className="p-3 font-semibold text-right">Total</th><th className="p-3 font-semibold text-right">Variance</th><th className="p-3 font-semibold">Txns</th><th className="p-3 font-semibold">Status</th><th></th>
             </tr></thead>
             <tbody>
-              {shifts.length === 0 ? <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No shifts recorded</td></tr> :
+              {shifts.length === 0 ? <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">No shifts recorded</td></tr> :
                 shifts.map(s => (
-                  <tr key={s.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={s.id} className="border-b last:border-0 hover:bg-background">
                     <td className="p-3 font-medium">{s.cashier_name}</td>
                     <td className="p-3 whitespace-nowrap">{moment(s.start_time).format("DD MMM HH:mm")}</td>
                     <td className="p-3 whitespace-nowrap">{s.end_time ? moment(s.end_time).format("DD MMM HH:mm") : "—"}</td>
-                    <td className="p-3 text-right">KSh {(s.opening_float || 0).toLocaleString()}</td>
-                    <td className="p-3 text-right">KSh {(s.cash_sales || 0).toLocaleString()}</td>
-                    <td className="p-3 text-right font-semibold">KSh {(s.total_sales || 0).toLocaleString()}</td>
-                    <td className={`p-3 text-right font-semibold ${Math.abs(s.variance || 0) > 100 ? "text-red-600" : "text-emerald-600"}`}>
+                    <td className="p-3 text-right tabular-nums">KSh {(s.opening_float || 0).toLocaleString()}</td>
+                    <td className="p-3 text-right tabular-nums">KSh {(s.cash_sales || 0).toLocaleString()}</td>
+                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(s.total_sales || 0).toLocaleString()}</td>
+                    <td className={`p-3 text-right font-semibold tabular-nums ${Math.abs(s.variance || 0) > 100 ? "text-danger" : "text-success"}`}>
                       {s.variance != null ? `KSh ${s.variance.toLocaleString()}` : "—"}
                     </td>
-                    <td className="p-3">{s.status === "open" ? <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-medium">Open</span> : <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-medium">Closed</span>}</td>
+                    <td className="p-3 tabular-nums">{s.transaction_count || 0}</td>
+                    <td className="p-3">{s.status === "open" ? <Pill tone="success">Open</Pill> : <Pill tone="muted">Closed</Pill>}</td>
                     <td className="p-3 text-right">
                       <button onClick={() => setViewShift(s)} className="text-primary hover:underline text-xs flex items-center gap-0.5">View <ChevronRight className="w-3 h-3" /></button>
                     </td>
@@ -180,16 +195,16 @@ export default function Shifts() {
             const data = computeShiftData(activeShift);
             return (
               <div className="space-y-3">
-                <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Opening Float</span><span>KSh {(activeShift.opening_float || 0).toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Cash Sales</span><span>KSh {data.cashSales.toLocaleString()}</span></div>
-                  <div className="flex justify-between font-semibold"><span>Expected Cash</span><span className="text-primary">KSh {data.expectedCash.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Total Sales</span><span>KSh {data.totalSales.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Transactions</span><span>{data.transactionCount}</span></div>
+                <div className="rounded-xl bg-secondary/60 p-3 text-sm space-y-1">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Opening Float</span><span className="tabular-nums">KSh {(activeShift.opening_float || 0).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Cash Sales</span><span className="tabular-nums">KSh {data.cashSales.toLocaleString()}</span></div>
+                  <div className="flex justify-between font-semibold"><span>Expected Cash</span><span className="text-primary tabular-nums">KSh {data.expectedCash.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Total Sales</span><span className="tabular-nums">KSh {data.totalSales.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Transactions</span><span className="tabular-nums">{data.transactionCount}</span></div>
                 </div>
                 <div><Label className="text-xs">Counted Cash (KSh)</Label><Input type="number" value={closeForm.closing_float} onChange={e => setCloseForm({...closeForm, closing_float: e.target.value})} placeholder="Enter actual cash counted" /></div>
                 {closeForm.closing_float && (
-                  <div className={`rounded-lg p-2 text-sm flex items-center gap-2 ${Math.abs(parseFloat(closeForm.closing_float) - data.expectedCash) > 100 ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
+                  <div className={`rounded-xl p-2 text-sm flex items-center gap-2 ${Math.abs(parseFloat(closeForm.closing_float) - data.expectedCash) > 100 ? "bg-danger/10 text-danger" : "bg-success/10 text-success"}`}>
                     {Math.abs(parseFloat(closeForm.closing_float) - data.expectedCash) > 100 ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
                     Variance: KSh {(parseFloat(closeForm.closing_float) - data.expectedCash).toLocaleString()}
                   </div>
@@ -210,14 +225,14 @@ export default function Shifts() {
             return (
               <div className="space-y-3">
                 <div className="grid grid-cols-3 gap-2 text-sm">
-                  <div className="rounded-lg bg-muted/50 p-2"><p className="text-xs text-muted-foreground">Transactions</p><p className="font-bold">{data.transactionCount}</p></div>
-                  <div className="rounded-lg bg-muted/50 p-2"><p className="text-xs text-muted-foreground">Total Sales</p><p className="font-bold">KSh {data.totalSales.toLocaleString()}</p></div>
-                  <div className="rounded-lg bg-muted/50 p-2"><p className="text-xs text-muted-foreground">Cash Sales</p><p className="font-bold text-emerald-600">KSh {data.cashSales.toLocaleString()}</p></div>
+                  <div className="rounded-xl bg-secondary/60 p-2"><p className="text-xs text-muted-foreground">Transactions</p><p className="font-bold tabular-nums">{data.transactionCount}</p></div>
+                  <div className="rounded-xl bg-secondary/60 p-2"><p className="text-xs text-muted-foreground">Total Sales</p><p className="font-bold tabular-nums">KSh {data.totalSales.toLocaleString()}</p></div>
+                  <div className="rounded-xl bg-secondary/60 p-2"><p className="text-xs text-muted-foreground">Cash Sales</p><p className="font-bold text-success tabular-nums">KSh {data.cashSales.toLocaleString()}</p></div>
                 </div>
-                <div className="rounded-lg border max-h-[400px] overflow-y-auto">
+                <div className="rounded-xl border max-h-[400px] overflow-y-auto">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-card"><tr className="border-b text-left text-xs text-muted-foreground">
-                      <th className="p-2 font-medium">Invoice</th><th className="p-2 font-medium">Time</th><th className="p-2 font-medium">Payment</th><th className="p-2 font-medium text-right">Amount</th>
+                    <thead className="sticky top-0 bg-secondary/60"><tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <th className="p-2 font-semibold">Invoice</th><th className="p-2 font-semibold">Time</th><th className="p-2 font-semibold">Payment</th><th className="p-2 font-semibold text-right">Amount</th>
                     </tr></thead>
                     <tbody>
                       {data.shiftSales.length === 0 ? <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">No transactions linked</td></tr> :
@@ -226,7 +241,7 @@ export default function Shifts() {
                             <td className="p-2 font-mono text-xs">{sale.invoice_number}</td>
                             <td className="p-2 whitespace-nowrap text-xs">{moment(sale.created_date).format("DD MMM HH:mm")}</td>
                             <td className="p-2 text-xs capitalize">{(sale.payment_method || "cash").replace("_", " ")}</td>
-                            <td className="p-2 text-right font-medium">KSh {(sale.grand_total || 0).toLocaleString()}</td>
+                            <td className="p-2 text-right font-medium tabular-nums">KSh {(sale.grand_total || 0).toLocaleString()}</td>
                           </tr>
                         ))}
                     </tbody>

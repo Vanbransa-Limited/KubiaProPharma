@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { FileText, Percent, TrendingUp } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { FileText, Percent, TrendingUp, Coins } from "lucide-react";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import moment from "moment";
 
-const COLORS = ["hsl(211,100%,50%)", "hsl(200,80%,40%)", "hsl(43,74%,49%)", "hsl(280,55%,55%)", "hsl(0,72%,51%)"];
+const COLORS = ["#F4711E", "#F0A93A", "#D3560C", "#3F8F62", "#9A5B2E"];
+const CHART_TOOLTIP = { borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12, fontWeight: 700 };
+const CARD = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function TaxReport() {
   const [sales, setSales] = useState([]);
@@ -84,7 +87,7 @@ export default function TaxReport() {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 space-y-4 max-w-[1200px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1200px]">
       <PageHeader title="Tax Compliance Report" subtitle="VAT and sales tax summaries for filing periods">
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
@@ -99,61 +102,78 @@ export default function TaxReport() {
         </Select>
       </PageHeader>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-lg border p-4"><div className="flex items-center gap-2 mb-1"><FileText className="w-4 h-4 text-primary" /><span className="text-xs text-muted-foreground">Transactions</span></div><p className="text-xl font-bold">{stats.count}</p></div>
-        <div className="rounded-lg border p-4"><div className="flex items-center gap-2 mb-1"><TrendingUp className="w-4 h-4 text-blue-600" /><span className="text-xs text-muted-foreground">Net Sales</span></div><p className="text-xl font-bold">KSh {stats.totalSubtotal.toLocaleString()}</p></div>
-        <div className="rounded-lg border p-4 bg-primary/5"><div className="flex items-center gap-2 mb-1"><Percent className="w-4 h-4 text-primary" /><span className="text-xs text-primary">Total Tax Collected</span></div><p className="text-xl font-bold text-primary">KSh {stats.totalTax.toLocaleString()}</p></div>
-        <div className="rounded-lg border p-4"><div className="flex items-center gap-2 mb-1"><FileText className="w-4 h-4 text-emerald-600" /><span className="text-xs text-muted-foreground">Gross Total</span></div><p className="text-xl font-bold">KSh {stats.totalGrand.toLocaleString()}</p></div>
-      </div>
+      <StatStrip items={[
+        { label: "Total tax collected", value: `KSh ${stats.totalTax.toLocaleString()}`, icon: Percent, chip: "bg-primary/10 text-primary" },
+        { label: "Transactions", value: stats.count, icon: FileText, chip: "bg-warning/10 text-warning" },
+        { label: "Net sales", value: `KSh ${stats.totalSubtotal.toLocaleString()}`, icon: TrendingUp, chip: "bg-primary/10 text-primary" },
+        { label: "Gross total", value: `KSh ${stats.totalGrand.toLocaleString()}`, icon: Coins, chip: "bg-success/10 text-success" },
+      ]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Monthly tax chart */}
-        <div className="rounded-xl border p-5">
+        <div className={`${CARD} p-5`}>
           <h3 className="text-sm font-semibold mb-4">Tax Collected — Last 6 Months</h3>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={stats.monthly}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-              <Bar dataKey="tax" fill="hsl(211 100% 50%)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="text-muted-foreground">
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={stats.monthly} barCategoryGap="28%">
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={false} formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                <Bar dataKey="tax" fill="#F4711E" radius={[12, 12, 12, 12]} maxBarSize={34} background={{ fill: "hsl(var(--secondary))", radius: 12 }} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         {/* Payment method breakdown */}
         {stats.byMethod.length > 0 && (
-          <div className="rounded-xl border p-5">
+          <div className={`${CARD} p-5`}>
             <h3 className="text-sm font-semibold mb-4">Revenue by Payment Method</h3>
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie data={stats.byMethod} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={({ name, value }) => `${name}: KSh ${Math.round(value).toLocaleString()}`} labelLine={false} style={{ fontSize: 10 }}>
-                  {stats.byMethod.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Pie>
-                <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="relative text-muted-foreground">
+              <ResponsiveContainer width="100%" height={250}>
+                <PieChart>
+                  <Pie data={stats.byMethod} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={58} outerRadius={88} paddingAngle={3} strokeWidth={0}>
+                    {stats.byMethod.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 grid place-items-center pointer-events-none">
+                <div className="text-center">
+                  <div className="text-xl font-extrabold tabular-nums leading-none text-foreground">KSh {stats.totalGrand.toLocaleString()}</div>
+                  <div className="text-[10.5px] text-muted-foreground font-medium mt-0.5">total</div>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-2 justify-center">
+              {stats.byMethod.map((m, i) => (
+                <span key={m.name} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground capitalize">
+                  <span className="w-2 h-2 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
+                  {m.name}
+                </span>
+              ))}
+            </div>
           </div>
         )}
       </div>
 
       {/* Tax rate breakdown */}
-      <div className="rounded-xl border">
+      <div className={`${CARD} overflow-hidden`}>
         <div className="p-4 border-b"><h3 className="text-sm font-semibold">Tax Breakdown by Rate</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="p-3 font-medium">Tax Rate</th><th className="p-3 font-medium text-right">Taxable Amount</th>
-              <th className="p-3 font-medium text-right">Tax Collected</th><th className="p-3 font-medium text-right">Total (incl. tax)</th>
+            <thead><tr className="border-b bg-secondary/60 text-left">
+              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Tax Rate</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Taxable Amount</th>
+              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Tax Collected</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Total (incl. tax)</th>
             </tr></thead>
             <tbody>
               {stats.byRate.length === 0 ? <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No tax data for this period</td></tr> :
                 stats.byRate.map((r, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="p-3 font-medium">{r.rate}%</td>
-                    <td className="p-3 text-right">KSh {r.taxable.toLocaleString()}</td>
-                    <td className="p-3 text-right font-semibold text-primary">KSh {r.tax.toLocaleString()}</td>
-                    <td className="p-3 text-right">KSh {(r.taxable + r.tax).toLocaleString()}</td>
+                  <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
+                    <td className="p-3 font-medium tabular-nums">{r.rate}%</td>
+                    <td className="p-3 text-right tabular-nums">KSh {r.taxable.toLocaleString()}</td>
+                    <td className="p-3 text-right font-semibold text-primary tabular-nums">KSh {r.tax.toLocaleString()}</td>
+                    <td className="p-3 text-right tabular-nums">KSh {(r.taxable + r.tax).toLocaleString()}</td>
                   </tr>
                 ))
               }
@@ -161,9 +181,9 @@ export default function TaxReport() {
             {stats.byRate.length > 0 && (
               <tfoot><tr className="border-t-2 font-semibold">
                 <td className="p-3">Total</td>
-                <td className="p-3 text-right">KSh {stats.byRate.reduce((s, r) => s + r.taxable, 0).toLocaleString()}</td>
-                <td className="p-3 text-right text-primary">KSh {stats.byRate.reduce((s, r) => s + r.tax, 0).toLocaleString()}</td>
-                <td className="p-3 text-right">KSh {stats.byRate.reduce((s, r) => s + r.taxable + r.tax, 0).toLocaleString()}</td>
+                <td className="p-3 text-right tabular-nums">KSh {stats.byRate.reduce((s, r) => s + r.taxable, 0).toLocaleString()}</td>
+                <td className="p-3 text-right text-primary tabular-nums">KSh {stats.byRate.reduce((s, r) => s + r.tax, 0).toLocaleString()}</td>
+                <td className="p-3 text-right tabular-nums">KSh {stats.byRate.reduce((s, r) => s + r.taxable + r.tax, 0).toLocaleString()}</td>
               </tr></tfoot>
             )}
           </table>

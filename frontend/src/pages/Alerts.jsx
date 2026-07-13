@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
 
@@ -68,18 +69,25 @@ export default function Alerts() {
   const resolvedAlerts = byType(alerts.filter(a => a.is_resolved));
   const activeAlerts = byType(alerts.filter(a => !a.is_resolved));
   const alertTypes = [...new Set(alerts.map(a => a.type))].filter(Boolean);
+  const criticalActive = alerts.filter(a => !a.is_resolved && a.severity === "critical").length;
 
   const getIcon = (severity) => {
-    if (severity === "critical") return <XCircle className="w-4.5 h-4.5 text-red-500" />;
-    if (severity === "warning") return <AlertTriangle className="w-4.5 h-4.5 text-amber-500" />;
-    return <Info className="w-4.5 h-4.5 text-blue-500" />;
+    if (severity === "critical") return <XCircle className="w-4.5 h-4.5 text-danger" />;
+    if (severity === "warning") return <AlertTriangle className="w-4.5 h-4.5 text-warning" />;
+    return <Info className="w-4.5 h-4.5 text-primary" />;
   };
 
   const getBg = (severity, isRead) => {
-    if (isRead) return "bg-muted/20";
-    if (severity === "critical") return "bg-red-50 border-red-200";
-    if (severity === "warning") return "bg-amber-50 border-amber-200";
-    return "bg-blue-50 border-blue-200";
+    if (isRead) return "bg-secondary/40";
+    if (severity === "critical") return "bg-danger/10 border-danger/20";
+    if (severity === "warning") return "bg-warning/10 border-warning/20";
+    return "bg-primary/10 border-primary/20";
+  };
+
+  const typeBadgeClass = (type) => {
+    if (type === "low_stock") return "bg-warning/10 text-warning";
+    if (type === "expiry") return "bg-danger/10 text-danger";
+    return "bg-secondary text-muted-foreground";
   };
 
   const renderAlert = (alert) => (
@@ -94,16 +102,12 @@ export default function Alerts() {
           <span className="text-xs text-muted-foreground whitespace-nowrap">{moment(alert.created_date).fromNow()}</span>
         </div>
         <div className="flex items-center gap-2 mt-2">
-          <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
-            alert.type === "low_stock" ? "bg-amber-100 text-amber-700" :
-            alert.type === "expiry" ? "bg-red-100 text-red-700" :
-            "bg-gray-100 text-gray-600"
-          }`}>{alert.type?.replace("_", " ")}</span>
+          <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${typeBadgeClass(alert.type)}`}>{alert.type?.replace("_", " ")}</span>
           {!alert.is_read && (
             <button onClick={() => markRead(alert.id)} className="text-xs text-primary font-medium hover:underline">Mark read</button>
           )}
           {!alert.is_resolved && (
-            <button onClick={() => resolve(alert.id)} className="text-xs text-emerald-600 font-medium hover:underline flex items-center gap-1">
+            <button onClick={() => resolve(alert.id)} className="text-xs text-success font-medium hover:underline flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" /> Resolve
             </button>
           )}
@@ -117,7 +121,7 @@ export default function Alerts() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-[1000px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1000px]">
       <PageHeader title="Alerts & Notifications" subtitle={`${unreadAlerts.length} unread`}>
         <div className="flex items-center gap-2">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -135,6 +139,13 @@ export default function Alerts() {
           )}
         </div>
       </PageHeader>
+
+      <StatStrip items={[
+        { label: "Total alerts", value: alerts.length, icon: Bell, chip: "bg-primary/10 text-primary" },
+        { label: "Unread", value: unreadAlerts.length, icon: AlertTriangle, chip: "bg-warning/10 text-warning" },
+        { label: "Unresolved", value: alerts.filter(a => !a.is_resolved).length, icon: CheckCircle2, chip: "bg-success/10 text-success" },
+        { label: "Critical", value: criticalActive, icon: XCircle, chip: "bg-danger/10 text-danger" },
+      ]} />
 
       <Tabs defaultValue="active" className="space-y-4">
         <TabsList>

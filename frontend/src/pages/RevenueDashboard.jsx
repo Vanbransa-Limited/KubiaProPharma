@@ -1,23 +1,27 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
-import { DollarSign, Users, TrendingUp, CreditCard, Loader2, RefreshCw, Sparkles, Building2, ArrowUpRight, Calendar } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { DollarSign, Users, CreditCard, Loader2, RefreshCw, Sparkles, Building2, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
+import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
+
+const CHART_TOOLTIP = { borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12, fontWeight: 700 };
+const CARD = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 const TIER_CONFIG = {
-  starter: { name: "Starter", color: "#3b82f6", icon: Users, max_users: 3 },
-  growth: { name: "Growth", color: "#ea580c", icon: Sparkles, max_users: 10 },
-  business: { name: "Business", color: "#8b5cf6", icon: Building2, max_users: 20 },
+  starter: { name: "Starter", color: "#F0A93A", icon: Users, max_users: 3 },
+  growth: { name: "Growth", color: "#F4711E", icon: Sparkles, max_users: 10 },
+  business: { name: "Business", color: "#9A5B2E", icon: Building2, max_users: 20 },
 };
 
 const STATUS_COLORS = {
-  active: "#10b981",
-  trialing: "#3b82f6",
-  past_due: "#f59e0b",
-  canceled: "#ef4444",
-  inactive: "#94a3b8",
+  active: "#3F8F62",
+  trialing: "#F4711E",
+  past_due: "#F0A93A",
+  canceled: "#E8574A",
+  inactive: "#A8A29E",
 };
 
 function formatKES(amount) {
@@ -99,106 +103,68 @@ export default function RevenueDashboard() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold font-heading flex items-center gap-2">
-            <TrendingUp className="w-6 h-6 text-primary" />
-            Revenue Dashboard
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">Track subscription revenue, sign-ups, and active users across all tiers.</p>
-        </div>
+    <div className="p-4 sm:p-6 space-y-5 max-w-6xl mx-auto">
+      <PageHeader title="Revenue Dashboard" subtitle="Track subscription revenue, sign-ups, and active users across all tiers.">
         <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
           <RefreshCw className="w-4 h-4" /> Refresh
         </Button>
-      </div>
+      </PageHeader>
 
-      {/* KPI Cards */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Total Revenue</span>
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center">
-              <DollarSign className="w-4.5 h-4.5 text-emerald-600" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold">{formatKES(stats.totalRevenue)}</p>
-          <p className="text-xs text-muted-foreground mt-1">per billing cycle</p>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Active Subscriptions</span>
-            <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
-              <CreditCard className="w-4.5 h-4.5 text-blue-600" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold">{stats.activeCount}</p>
-          <p className="text-xs text-muted-foreground mt-1">currently paying</p>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Total Sign-ups</span>
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Users className="w-4.5 h-4.5 text-primary" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold">{stats.totalSignups}</p>
-          <p className="text-xs text-muted-foreground mt-1">all-time registered</p>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Licensed Seats</span>
-            <div className="w-9 h-9 rounded-lg bg-violet-50 flex items-center justify-center">
-              <Users className="w-4.5 h-4.5 text-violet-600" />
-            </div>
-          </div>
-          <p className="text-2xl font-bold">{stats.totalActiveSeats}</p>
-          <p className="text-xs text-muted-foreground mt-1">across active plans</p>
-        </Card>
-      </div>
+      <StatStrip items={[
+        { label: "Total revenue", value: formatKES(stats.totalRevenue), icon: DollarSign, chip: "bg-success/10 text-success" },
+        { label: "Active subscriptions", value: stats.activeCount, icon: CreditCard, chip: "bg-primary/10 text-primary" },
+        { label: "Total sign-ups", value: stats.totalSignups, icon: Users, chip: "bg-warning/10 text-warning" },
+        { label: "Licensed seats", value: stats.totalActiveSeats, icon: Users, chip: "bg-primary/10 text-primary" },
+      ]} />
 
       {/* Charts */}
-      <div className="grid lg:grid-cols-2 gap-6 mb-8">
-        <Card className="p-6">
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className={`${CARD} p-6`}>
           <h3 className="font-semibold mb-4">Sign-ups & Active Subscriptions by Tier</h3>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={tierChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 13 }} />
-              <YAxis tick={{ fontSize: 13 }} allowDecimals={false} />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="signups" name="Total Sign-ups" fill="#cbd5e1" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="active" name="Active" radius={[4, 4, 0, 0]}>
-                {tierChartData.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+          <div className="text-muted-foreground">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={tierChartData} barCategoryGap="28%">
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip cursor={false} contentStyle={CHART_TOOLTIP} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="signups" name="Total Sign-ups" fill="hsl(var(--secondary))" radius={[12, 12, 12, 12]} maxBarSize={30} />
+                <Bar dataKey="active" name="Active" radius={[12, 12, 12, 12]} maxBarSize={30}>
+                  {tierChartData.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
 
-        <Card className="p-6">
+        <div className={`${CARD} p-6`}>
           <h3 className="font-semibold mb-4">Subscription Status Distribution</h3>
           {statusChartData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={280}>
-              <PieChart>
-                <Pie data={statusChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={95} innerRadius={50} label={({ name, value }) => `${name}: ${value}`}>
-                  {statusChartData.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="relative text-muted-foreground">
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie data={statusChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={88} innerRadius={58} paddingAngle={3} strokeWidth={0}>
+                    {statusChartData.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip contentStyle={CHART_TOOLTIP} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 grid place-items-center pointer-events-none" style={{ bottom: 40 }}>
+                <div className="text-center">
+                  <div className="text-xl font-extrabold tabular-nums leading-none text-foreground">{stats.totalSignups}</div>
+                  <div className="text-[10.5px] text-muted-foreground font-medium mt-0.5">total</div>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="h-[280px] flex items-center justify-center text-muted-foreground text-sm">No subscriptions yet</div>
           )}
-        </Card>
+        </div>
       </div>
 
       {/* Tier Breakdown */}
-      <Card className="p-6 mb-8">
+      <div className={`${CARD} p-6`}>
         <h3 className="font-semibold mb-4">Revenue by Tier</h3>
         <div className="space-y-3">
           {tierChartData.map((tier) => (
@@ -209,31 +175,31 @@ export default function RevenueDashboard() {
                 <Badge variant="secondary" className="text-xs">{tier.active} active</Badge>
                 <span className="text-xs text-muted-foreground">/ {tier.signups} total</span>
               </div>
-              <span className="font-bold">{formatKES(tier.revenue)}</span>
+              <span className="font-bold tabular-nums">{formatKES(tier.revenue)}</span>
             </div>
           ))}
         </div>
-      </Card>
+      </div>
 
       {/* Recent Subscriptions */}
-      <Card className="p-6">
+      <div className={`${CARD} p-6`}>
         <h3 className="font-semibold mb-4">Recent Subscriptions</h3>
         {subscriptions.length > 0 ? (
           <div className="space-y-2">
             {subscriptions.slice(0, 8).map((sub) => {
-              const config = TIER_CONFIG[sub.plan_id] || { name: sub.plan_name, color: "#94a3b8" };
-              const statusColor = STATUS_COLORS[sub.status] || "#94a3b8";
+              const config = TIER_CONFIG[sub.plan_id] || { name: sub.plan_name, color: "#A8A29E" };
+              const statusColor = STATUS_COLORS[sub.status] || "#A8A29E";
               return (
                 <div key={sub.id} className="flex items-center justify-between py-2.5 border-b last:border-0">
                   <div className="flex items-center gap-3">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: config.color }} />
                     <span className="font-medium text-sm">{config.name}</span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full text-white" style={{ background: statusColor }}>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full text-white capitalize" style={{ background: statusColor }}>
                       {sub.status}
                     </span>
                   </div>
                   <div className="flex items-center gap-4">
-                    <span className="text-sm font-medium">{formatKES(sub.amount)}</span>
+                    <span className="text-sm font-medium tabular-nums">{formatKES(sub.amount)}</span>
                     <span className="text-xs text-muted-foreground flex items-center gap-1">
                       <Calendar className="w-3 h-3" />{formatDate(sub.created_date)}
                     </span>
@@ -245,7 +211,7 @@ export default function RevenueDashboard() {
         ) : (
           <p className="text-sm text-muted-foreground py-4 text-center">No subscriptions yet</p>
         )}
-      </Card>
+      </div>
     </div>
   );
 }

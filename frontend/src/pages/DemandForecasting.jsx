@@ -7,6 +7,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
 
+const cardClass = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
+
 export default function DemandForecasting() {
   const [sales, setSales] = useState([]);
   const [products, setProducts] = useState([]);
@@ -155,10 +157,10 @@ Return as JSON with this schema:
   }, [loading]);
 
   const urgencyColors = {
-    critical: { bg: "bg-red-50", text: "text-red-700", bar: "#EF4444" },
-    high: { bg: "bg-amber-50", text: "text-amber-700", bar: "#F59E0B" },
-    medium: { bg: "bg-blue-50", text: "text-blue-700", bar: "#3B82F6" },
-    low: { bg: "bg-emerald-50", text: "text-emerald-700", bar: "#10B981" },
+    critical: { bg: "bg-danger/10", text: "text-danger", bar: "#D3560C" },
+    high: { bg: "bg-warning/10", text: "text-warning", bar: "#F4711E" },
+    medium: { bg: "bg-primary/10", text: "text-primary", bar: "#F0A93A" },
+    low: { bg: "bg-success/10", text: "text-success", bar: "#3F8F62" },
   };
 
   if (loading) {
@@ -182,7 +184,7 @@ Return as JSON with this schema:
       </PageHeader>
 
       {analyzing && !forecast && (
-        <div className="rounded-2xl border bg-card p-12 flex flex-col items-center justify-center gap-3">
+        <div className={`${cardClass} p-12 flex flex-col items-center justify-center gap-3`}>
           <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
             <Sparkles className="w-6 h-6 text-primary animate-pulse" />
           </div>
@@ -195,33 +197,33 @@ Return as JSON with this schema:
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
-              <div className="w-11 h-11 rounded-xl bg-emerald-100 flex items-center justify-center mb-3">
-                <DollarSign className="w-5 h-5 text-emerald-600" />
+            <div className={`${cardClass} p-5`}>
+              <div className="w-11 h-11 rounded-xl bg-success/10 flex items-center justify-center mb-3">
+                <DollarSign className="w-5 h-5 text-success" />
               </div>
               <p className="text-xs text-muted-foreground font-medium mb-1">Predicted Revenue (30d)</p>
-              <p className="text-2xl font-extrabold text-foreground">KSh {(forecast.total_predicted_revenue || 0).toLocaleString()}</p>
+              <p className="text-2xl font-extrabold text-foreground tabular-nums">KSh {(forecast.total_predicted_revenue || 0).toLocaleString()}</p>
             </div>
-            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
-              <div className="w-11 h-11 rounded-xl bg-amber-100 flex items-center justify-center mb-3">
-                <ShoppingCart className="w-5 h-5 text-amber-600" />
+            <div className={`${cardClass} p-5`}>
+              <div className="w-11 h-11 rounded-xl bg-warning/10 flex items-center justify-center mb-3">
+                <ShoppingCart className="w-5 h-5 text-warning" />
               </div>
               <p className="text-xs text-muted-foreground font-medium mb-1">Reorder Investment</p>
-              <p className="text-2xl font-extrabold text-foreground">KSh {(forecast.total_reorder_value || 0).toLocaleString()}</p>
+              <p className="text-2xl font-extrabold text-foreground tabular-nums">KSh {(forecast.total_reorder_value || 0).toLocaleString()}</p>
             </div>
-            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
-              <div className="w-11 h-11 rounded-xl bg-red-100 flex items-center justify-center mb-3">
-                <AlertTriangle className="w-5 h-5 text-red-500" />
+            <div className={`${cardClass} p-5`}>
+              <div className="w-11 h-11 rounded-xl bg-danger/10 flex items-center justify-center mb-3">
+                <AlertTriangle className="w-5 h-5 text-danger" />
               </div>
               <p className="text-xs text-muted-foreground font-medium mb-1">Critical Stock-outs</p>
-              <p className="text-2xl font-extrabold text-foreground">{forecast.products?.filter(p => p.urgency === "critical").length || 0}</p>
+              <p className="text-2xl font-extrabold text-foreground tabular-nums">{forecast.products?.filter(p => p.urgency === "critical").length || 0}</p>
             </div>
-            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-5">
+            <div className={`${cardClass} p-5`}>
               <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
                 <Package className="w-5 h-5 text-primary" />
               </div>
               <p className="text-xs text-muted-foreground font-medium mb-1">Products Analyzed</p>
-              <p className="text-2xl font-extrabold text-foreground">{forecast.products?.length || 0}</p>
+              <p className="text-2xl font-extrabold text-foreground tabular-nums">{forecast.products?.length || 0}</p>
             </div>
           </div>
 
@@ -238,7 +240,7 @@ Return as JSON with this schema:
                 </div>
               </div>
             </div>
-            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6">
+            <div className={`${cardClass} p-6`}>
               <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-primary" /> Seasonal Notes
               </h3>
@@ -248,26 +250,31 @@ Return as JSON with this schema:
 
           {/* Chart */}
           {chartData.length > 0 && (
-            <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-6">
+            <div className={`${cardClass} p-6`}>
               <h3 className="text-base font-bold text-foreground mb-4">Top 10 Products — Predicted 30-Day Demand</h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData} layout="vertical" margin={{ left: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E9ECEF" />
-                  <XAxis type="number" tick={{ fontSize: 12, fill: "#6c757d" }} />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "#6c757d" }} width={140} />
-                  <Tooltip />
-                  <Bar dataKey="demand" radius={[0, 8, 8, 0]}>
-                    {chartData.map((entry, i) => (
-                      <Cell key={i} fill={urgencyColors[entry.urgency]?.bar || "#3B82F6"} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="text-muted-foreground">
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={chartData} layout="vertical" margin={{ left: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "currentColor" }} width={140} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      cursor={false}
+                      contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12 }}
+                    />
+                    <Bar dataKey="demand" radius={[0, 8, 8, 0]}>
+                      {chartData.map((entry, i) => (
+                        <Cell key={i} fill={urgencyColors[entry.urgency]?.bar || "#F4711E"} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           )}
 
           {/* Product Table */}
-          <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] overflow-hidden">
+          <div className={`${cardClass} overflow-hidden`}>
             <div className="p-6 pb-3">
               <h3 className="text-base font-bold text-foreground">Smart Procurement Recommendations</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Ranked by urgency — reorder before stock-out</p>
@@ -275,14 +282,14 @@ Return as JSON with this schema:
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="p-3 pl-6 font-medium">Product</th>
-                    <th className="p-3 font-medium text-right">Predicted Demand</th>
-                    <th className="p-3 font-medium text-right">Reorder Qty</th>
-                    <th className="p-3 font-medium text-right">Est. Revenue</th>
-                    <th className="p-3 font-medium">Trend</th>
-                    <th className="p-3 font-medium">Urgency</th>
-                    <th className="p-3 pr-6 font-medium">AI Reasoning</th>
+                  <tr className="border-b bg-secondary/60 text-left">
+                    <th className="p-3 pl-6 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Predicted Demand</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Reorder Qty</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Est. Revenue</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Trend</th>
+                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Urgency</th>
+                    <th className="p-3 pr-6 font-semibold text-muted-foreground text-[11px] uppercase">AI Reasoning</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -294,19 +301,19 @@ Return as JSON with this schema:
                     .map((p) => {
                       const uc = urgencyColors[p.urgency] || urgencyColors.low;
                       return (
-                        <tr key={p.product_id} className="border-b last:border-0 hover:bg-muted/30">
+                        <tr key={p.product_id} className="border-b last:border-0 hover:bg-background">
                           <td className="p-3 pl-6 font-medium text-foreground">{p.name}</td>
-                          <td className="p-3 text-right font-semibold">{p.predicted_demand} units</td>
+                          <td className="p-3 text-right font-semibold tabular-nums">{p.predicted_demand} units</td>
                           <td className="p-3 text-right">
                             {p.recommended_reorder_qty > 0 ? (
-                              <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold text-xs">{p.recommended_reorder_qty} units</span>
+                              <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold text-xs tabular-nums">{p.recommended_reorder_qty} units</span>
                             ) : <span className="text-muted-foreground">—</span>}
                           </td>
-                          <td className="p-3 text-right font-medium text-emerald-600">KSh {(p.estimated_revenue || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right font-medium text-success tabular-nums">KSh {(p.estimated_revenue || 0).toLocaleString()}</td>
                           <td className="p-3">
                             <span className={`text-xs font-medium ${
-                              p.trend === "increasing" ? "text-emerald-600" :
-                              p.trend === "declining" ? "text-red-500" : "text-muted-foreground"
+                              p.trend === "increasing" ? "text-success" :
+                              p.trend === "declining" ? "text-danger" : "text-muted-foreground"
                             }`}>{p.trend === "increasing" ? "↑" : p.trend === "declining" ? "↓" : "→"} {p.trend}</span>
                           </td>
                           <td className="p-3">
@@ -324,7 +331,7 @@ Return as JSON with this schema:
       )}
 
       {!forecast && !analyzing && sales.length === 0 && (
-        <div className="rounded-2xl border bg-card p-12 text-center">
+        <div className={`${cardClass} p-12 text-center`}>
           <Package className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm font-medium text-muted-foreground">No sales data yet — generate forecasts once you start selling.</p>
         </div>

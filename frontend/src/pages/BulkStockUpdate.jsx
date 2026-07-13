@@ -1,12 +1,14 @@
 import React, { useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, ArrowLeft } from "lucide-react";
+import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, ListChecks, Rows3, PackagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import moment from "moment";
+
+const cardClass = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 const CSV_TEMPLATE = `sku,batch_no,quantity_received,expiry_date,manufacture_date,purchase_price,mrp,location,supplier_name
 PARA500,BATCH001,100,2027-06-30,2025-06-30,12.50,25.00,A1,MediSupply Ltd
@@ -151,22 +153,35 @@ export default function BulkStockUpdate() {
     });
   };
 
+  const readyRows = preview.filter(r => r.sku?.trim() && r.batch_no?.trim()).length;
+  const withSku = preview.filter(r => r.sku?.trim()).length;
+  const withBatch = preview.filter(r => r.batch_no?.trim()).length;
+
   return (
-    <div className="p-6 space-y-5 max-w-[1000px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1000px]">
       <PageHeader title="Bulk Stock Update" subtitle="Upload a CSV to update stock levels and batches for multiple products" />
 
+      {preview.length > 0 && (
+        <StatStrip items={[
+          { label: "Rows loaded", value: preview.length, icon: Rows3, chip: "bg-primary/10 text-primary" },
+          { label: "With SKU", value: withSku, icon: ListChecks, chip: "bg-secondary text-muted-foreground" },
+          { label: "With batch no", value: withBatch, icon: PackagePlus, chip: "bg-secondary text-muted-foreground" },
+          { label: "Ready to process", value: readyRows, icon: CheckCircle2, chip: "bg-success/10 text-success" },
+        ]} />
+      )}
+
       {/* Template download */}
-      <div className="bg-card rounded-xl border p-5">
+      <div className={`${cardClass} p-5`}>
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-            <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <FileSpreadsheet className="w-5 h-5 text-primary" />
           </div>
           <div className="flex-1">
             <h3 className="text-sm font-semibold">CSV Format</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Download the template, fill in your stock data, and upload it below.</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {["sku", "batch_no", "quantity_received", "expiry_date", "manufacture_date", "purchase_price", "mrp", "location", "supplier_name"].map(f => (
-                <span key={f} className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{f}</span>
+                <span key={f} className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{f}</span>
               ))}
             </div>
             <p className="text-xs text-muted-foreground mt-2">
@@ -182,7 +197,7 @@ export default function BulkStockUpdate() {
 
       {/* Upload area */}
       <div
-        className="bg-card rounded-xl border-2 border-dashed p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
+        className="bg-card rounded-2xl border-2 border-dashed p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files?.[0]) handleFile({ target: { files: [e.dataTransfer.files[0]] } }); }}
@@ -197,7 +212,7 @@ export default function BulkStockUpdate() {
 
       {/* Preview */}
       {preview.length > 0 && (
-        <div className="bg-card rounded-xl border overflow-hidden">
+        <div className={`${cardClass} overflow-hidden`}>
           <div className="p-4 border-b flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold">Preview ({preview.length} rows)</h3>
@@ -218,22 +233,22 @@ export default function BulkStockUpdate() {
           </div>
           <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted/50">
+              <thead className="sticky top-0 bg-secondary/60">
                 <tr className="border-b">
                   {["#", "SKU", "Batch", "Qty", "Expiry", "Price", "Location"].map(h => (
-                    <th key={h} className="text-left p-2.5 font-medium text-muted-foreground text-xs">{h}</th>
+                    <th key={h} className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {preview.map((row, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-muted/20">
-                    <td className="p-2.5 text-muted-foreground text-xs">{i + 1}</td>
+                  <tr key={i} className="border-b last:border-0 hover:bg-background">
+                    <td className="p-2.5 text-muted-foreground text-xs tabular-nums">{i + 1}</td>
                     <td className="p-2.5 font-mono text-xs">{row.sku}</td>
                     <td className="p-2.5 font-mono text-xs">{row.batch_no}</td>
-                    <td className="p-2.5 text-right font-medium">{row.quantity_received}</td>
+                    <td className="p-2.5 text-right font-medium tabular-nums">{row.quantity_received}</td>
                     <td className="p-2.5 text-xs text-muted-foreground">{row.expiry_date ? moment(row.expiry_date).format("MMM YYYY") : "—"}</td>
-                    <td className="p-2.5 text-right">{row.purchase_price ? `KSh ${row.purchase_price}` : "—"}</td>
+                    <td className="p-2.5 text-right tabular-nums">{row.purchase_price ? `KSh ${row.purchase_price}` : "—"}</td>
                     <td className="p-2.5 text-xs text-muted-foreground">{row.location || "—"}</td>
                   </tr>
                 ))}
@@ -250,29 +265,29 @@ export default function BulkStockUpdate() {
           {result && (
             <div className="space-y-4 mt-2">
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-emerald-50 rounded-lg p-3 text-center">
-                  <p className="text-2xl font-bold text-emerald-600">{result.success}</p>
-                  <p className="text-xs text-emerald-700">Processed</p>
+                <div className="bg-success/10 rounded-lg p-3 text-center">
+                  <p className="text-2xl font-bold text-success tabular-nums">{result.success}</p>
+                  <p className="text-xs text-success">Processed</p>
                 </div>
-                <div className="bg-blue-50 rounded-lg p-3 text-center">
-                  <p className="text-2xl font-bold text-blue-600">{result.created.length}</p>
-                  <p className="text-xs text-blue-700">New Batches</p>
+                <div className="bg-primary/10 rounded-lg p-3 text-center">
+                  <p className="text-2xl font-bold text-primary tabular-nums">{result.created.length}</p>
+                  <p className="text-xs text-primary">New Batches</p>
                 </div>
-                <div className="bg-amber-50 rounded-lg p-3 text-center">
-                  <p className="text-2xl font-bold text-amber-600">{result.updated.length}</p>
-                  <p className="text-xs text-amber-700">Updated</p>
+                <div className="bg-warning/10 rounded-lg p-3 text-center">
+                  <p className="text-2xl font-bold text-warning tabular-nums">{result.updated.length}</p>
+                  <p className="text-xs text-warning">Updated</p>
                 </div>
               </div>
 
               {result.errors.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <AlertCircle className="w-4 h-4 text-red-500" />
-                    <p className="text-sm font-medium text-red-600">{result.errors.length} Errors</p>
+                    <AlertCircle className="w-4 h-4 text-danger" />
+                    <p className="text-sm font-medium text-danger">{result.errors.length} Errors</p>
                   </div>
                   <div className="max-h-[200px] overflow-y-auto space-y-1">
                     {result.errors.map((err, i) => (
-                      <div key={i} className="text-xs bg-red-50 border border-red-200 rounded p-2">
+                      <div key={i} className="text-xs bg-danger/10 border border-danger/20 rounded p-2">
                         <span className="font-medium">Row {err.row}:</span> {err.error}
                       </div>
                     ))}

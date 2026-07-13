@@ -2,8 +2,11 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { CreditCard, Loader2, CheckCircle2, XCircle, Clock, RefreshCw, Calendar, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
+
+const CARD = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 const PLAN_META = {
   starter: { name: "Starter", max_users: 3, icon: Users },
@@ -12,11 +15,11 @@ const PLAN_META = {
 };
 
 const STATUS_CONFIG = {
-  active: { label: "Active", color: "text-emerald-600 bg-emerald-50 border-emerald-200", icon: CheckCircle2 },
-  trialing: { label: "Trial", color: "text-blue-600 bg-blue-50 border-blue-200", icon: Clock },
-  past_due: { label: "Past Due", color: "text-amber-600 bg-amber-50 border-amber-200", icon: XCircle },
-  canceled: { label: "Canceled", color: "text-red-600 bg-red-50 border-red-200", icon: XCircle },
-  inactive: { label: "Inactive", color: "text-muted-foreground bg-muted border-border", icon: XCircle },
+  active: { label: "Active", color: "text-success bg-success/10 border-success/20", icon: CheckCircle2 },
+  trialing: { label: "Trial", color: "text-primary bg-primary/10 border-primary/20", icon: Clock },
+  past_due: { label: "Past Due", color: "text-warning bg-warning/10 border-warning/20", icon: XCircle },
+  canceled: { label: "Canceled", color: "text-danger bg-danger/10 border-danger/20", icon: XCircle },
+  inactive: { label: "Inactive", color: "text-muted-foreground bg-secondary border-border", icon: XCircle },
 };
 
 function formatDate(dateStr) {
@@ -104,19 +107,21 @@ export default function Billing() {
   const StatusIcon = statusConfig.icon;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold font-heading flex items-center gap-2">
-          <CreditCard className="w-6 h-6 text-primary" />
-          Billing & Subscription
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1">Manage your subscription, payment methods, and invoices.</p>
-      </div>
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
+      <PageHeader title="Billing & Subscription" subtitle="Manage your subscription, payment methods, and invoices." />
+
+      {subscription && (
+        <StatStrip items={[
+          { label: "Current plan", value: subscription.plan_name || planMeta?.name || "—", icon: Sparkles, chip: "bg-primary/10 text-primary" },
+          { label: "Status", value: statusConfig.label, icon: StatusIcon, chip: subscription.status === "active" ? "bg-success/10 text-success" : "bg-warning/10 text-warning" },
+          { label: "Per billing cycle", value: `KSh ${(subscription.amount || 0).toLocaleString()}`, icon: CreditCard, chip: "bg-success/10 text-success" },
+        ]} />
+      )}
 
       {hasActive ? (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Current Plan */}
-          <Card className="p-6">
+          <div className={`${CARD} p-6`}>
             <div className="flex items-start justify-between flex-wrap gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -144,15 +149,15 @@ export default function Billing() {
               </div>
               {subscription.cancel_at_period_end && (
                 <div className="flex items-center gap-2 text-sm">
-                  <XCircle className="w-4 h-4 text-amber-500" />
-                  <p className="font-medium text-amber-600">Cancels at period end</p>
+                  <XCircle className="w-4 h-4 text-warning" />
+                  <p className="font-medium text-warning">Cancels at period end</p>
                 </div>
               )}
             </div>
-          </Card>
+          </div>
 
           {/* Management Actions */}
-          <Card className="p-6">
+          <div className={`${CARD} p-6`}>
             <h3 className="font-semibold mb-2">Manage Subscription</h3>
             <p className="text-sm text-muted-foreground mb-4">
               Renew your current plan by M-Pesa, card, or bank, or switch plans at any time.
@@ -165,11 +170,11 @@ export default function Billing() {
                 <a href="/pricing">Change plan</a>
               </Button>
             </div>
-          </Card>
+          </div>
         </div>
       ) : (
         /* No Active Subscription */
-        <Card className="p-12 text-center">
+        <div className={`${CARD} p-12 text-center`}>
           <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <CreditCard className="w-8 h-8 text-primary" />
           </div>
@@ -180,12 +185,12 @@ export default function Billing() {
           <Button asChild>
             <a href="/pricing">View Plans</a>
           </Button>
-        </Card>
+        </div>
       )}
 
       {/* Subscription History */}
       {subscription && (
-        <Card className="p-6 mt-6">
+        <div className={`${CARD} p-6`}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">Recent Activity</h3>
             <Button variant="ghost" size="sm" onClick={loadSubscription} disabled={loading}>
@@ -209,7 +214,7 @@ export default function Billing() {
               </span>
             </div>
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );

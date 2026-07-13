@@ -50,13 +50,13 @@ export default function PrescriptionCheck() {
   }, []);
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Prescription Check" subtitle="AI-powered prescription scanning, dosage verification, and history insights">
         <FileCheck className="w-5 h-5 text-primary" />
       </PageHeader>
 
       {/* Visual tab selector cards */}
-      <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -64,14 +64,14 @@ export default function PrescriptionCheck() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`text-left rounded-xl border p-4 transition-all ${
+              className={`text-left rounded-2xl border p-4 transition-all ${
                 isActive
                   ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm"
-                  : "border-border bg-card hover:border-primary/40 hover:shadow-sm"
+                  : "border bg-card hover:border-primary/40 shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]"
               }`}
             >
               <div className="flex items-start gap-3">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isActive ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isActive ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}>
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -88,7 +88,7 @@ export default function PrescriptionCheck() {
       </div>
 
       {/* Active panel */}
-      <div className="mt-4 rounded-xl border p-5 bg-card">
+      <div className="rounded-2xl border p-5 bg-card shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]">
         {activeTab === "scanner" && (
           <>
             <h3 className="text-sm font-semibold mb-1">Digital Prescription Scanner</h3>

@@ -3,12 +3,13 @@ import { base44 } from "@/api/base44Client";
 import { ClipboardCheck, Search, Save, CheckCircle2, AlertTriangle, Package, RefreshCw, FileBarChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+
+const cardClass = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function StockTake() {
   const [products, setProducts] = useState([]);
@@ -141,13 +142,13 @@ export default function StockTake() {
   };
 
   const varianceClass = (variance) => {
-    if (variance > 0) return "bg-green-100 text-green-700";
-    if (variance < 0) return "bg-red-100 text-red-700";
-    return "bg-slate-100 text-slate-600";
+    if (variance > 0) return "bg-success/10 text-success";
+    if (variance < 0) return "bg-danger/10 text-danger";
+    return "bg-secondary text-muted-foreground";
   };
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader
         title="Stock-Take"
         subtitle="Count shelf quantities, reconcile discrepancies, and auto-generate audit logs"
@@ -167,53 +168,12 @@ export default function StockTake() {
         </Button>
       </PageHeader>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Total Items</p>
-              <p className="text-2xl font-bold mt-1">{stats.total}</p>
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Package className="w-5 h-5 text-primary" />
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Counted</p>
-              <p className="text-2xl font-bold mt-1">{stats.counted}</p>
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
-              <ClipboardCheck className="w-5 h-5 text-slate-600" />
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Matched</p>
-              <p className="text-2xl font-bold mt-1 text-green-600">{stats.matched}</p>
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5 text-green-600" />
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Discrepancies</p>
-              <p className="text-2xl font-bold mt-1 text-red-600">{stats.discrepancies}</p>
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5 text-red-600" />
-            </div>
-          </div>
-        </Card>
-      </div>
+      <StatStrip items={[
+        { label: "Total items", value: stats.total, icon: Package, chip: "bg-primary/10 text-primary" },
+        { label: "Counted", value: stats.counted, icon: ClipboardCheck, chip: "bg-secondary text-muted-foreground" },
+        { label: "Matched", value: stats.matched, icon: CheckCircle2, chip: "bg-success/10 text-success" },
+        { label: "Discrepancies", value: stats.discrepancies, icon: AlertTriangle, chip: "bg-danger/10 text-danger" },
+      ]} />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -240,7 +200,7 @@ export default function StockTake() {
       </div>
 
       {/* Count Table */}
-      <Card className="overflow-hidden">
+      <div className={`${cardClass} overflow-hidden`}>
         {loading ? (
           <div className="p-10 text-center text-muted-foreground">Loading products...</div>
         ) : filtered.length === 0 ? (
@@ -248,14 +208,14 @@ export default function StockTake() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr className="text-left">
-                  <th className="px-4 py-3 font-semibold text-muted-foreground">Product</th>
-                  <th className="px-4 py-3 font-semibold text-muted-foreground">SKU</th>
-                  <th className="px-4 py-3 font-semibold text-muted-foreground">Category</th>
-                  <th className="px-4 py-3 font-semibold text-muted-foreground text-center">System Stock</th>
-                  <th className="px-4 py-3 font-semibold text-muted-foreground text-center">Counted Qty</th>
-                  <th className="px-4 py-3 font-semibold text-muted-foreground text-center">Variance</th>
+              <thead>
+                <tr className="border-b bg-secondary/60 text-left">
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">SKU</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Category</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-center">System Stock</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-center">Counted Qty</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-center">Variance</th>
                 </tr>
               </thead>
               <tbody>
@@ -263,26 +223,25 @@ export default function StockTake() {
                   const counted = counts[p.id];
                   const system = p.current_stock || 0;
                   const variance = counted !== undefined && counted !== "" ? Number(counted) - system : 0;
-                  const hasVariance = counted !== undefined && counted !== "" && Number(counted) !== system;
                   return (
-                    <tr key={p.id} className="border-t hover:bg-muted/30">
-                      <td className="px-4 py-2.5 font-medium">{p.name}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{p.sku || "—"}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{p.category || "—"}</td>
-                      <td className="px-4 py-2.5 text-center font-medium">{system}</td>
-                      <td className="px-4 py-2.5">
+                    <tr key={p.id} className="border-b last:border-0 hover:bg-background">
+                      <td className="p-3 font-medium">{p.name}</td>
+                      <td className="p-3 text-muted-foreground">{p.sku || "—"}</td>
+                      <td className="p-3 text-muted-foreground">{p.category || "—"}</td>
+                      <td className="p-3 text-center font-medium tabular-nums">{system}</td>
+                      <td className="p-3">
                         <Input
                           type="number"
                           min="0"
                           value={counted ?? ""}
                           onChange={(e) => handleCountChange(p.id, e.target.value)}
-                          className="w-24 mx-auto text-center"
+                          className="w-24 mx-auto text-center tabular-nums"
                           placeholder="—"
                         />
                       </td>
-                      <td className="px-4 py-2.5 text-center">
+                      <td className="p-3 text-center">
                         {counted !== undefined && counted !== "" ? (
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${varianceClass(variance)}`}>
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${varianceClass(variance)}`}>
                             {variance > 0 ? `+${variance}` : variance}
                           </span>
                         ) : (
@@ -296,19 +255,19 @@ export default function StockTake() {
             </table>
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Audit Logs from last reconciliation */}
       {reconciled && lastAuditLogs.length > 0 && (
-        <Card className="p-5">
+        <div className={`${cardClass} p-5`}>
           <div className="flex items-center gap-2 mb-3">
             <FileBarChart className="w-5 h-5 text-primary" />
             <h3 className="font-semibold">Audit Logs Created ({lastAuditLogs.length})</h3>
           </div>
           <div className="space-y-2 max-h-72 overflow-y-auto">
             {lastAuditLogs.map((log, idx) => (
-              <div key={log.id || idx} className="flex items-start gap-3 p-2.5 rounded-lg bg-muted/40">
-                <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+              <div key={log.id || idx} className="flex items-start gap-3 p-2.5 rounded-lg bg-secondary/60">
+                <AlertTriangle className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{log.details}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -318,7 +277,7 @@ export default function StockTake() {
               </div>
             ))}
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );
