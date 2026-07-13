@@ -41,6 +41,8 @@ export default function Staff() {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [inviting, setInviting] = useState(false);
   const [busyUid, setBusyUid] = useState(null);
+  const [isOwner, setIsOwner] = useState(false);
+  const [orgOwnerUid, setOrgOwnerUid] = useState(null);
   const fileRef = useRef(null);
 
   const pickPhoto = (e) => {
@@ -61,14 +63,19 @@ export default function Staff() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await base44.entities.User.list();
+      const [list, org] = await Promise.all([
+        base44.entities.User.list(),
+        user?.orgId ? base44.entities.Organization.get(user.orgId).catch(() => null) : Promise.resolve(null),
+      ]);
       setMembers((list || []).filter((m) => m.status !== "removed"));
+      setOrgOwnerUid(org?.owner_uid || null);
+      setIsOwner(!!org && org.owner_uid === user?.id);
     } catch (e) {
       toast({ title: "Couldn't load staff", description: e.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, user?.orgId, user?.id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -230,18 +237,22 @@ export default function Staff() {
                 )}
               </div>
               <Badge variant="secondary" className={`${roleTone(m.role)} border-0`}>{roleLabel(m.role)}</Badge>
+              {m.id === (orgOwnerUid) && <Badge variant="secondary" className="bg-primary/10 text-primary border-0">Owner</Badge>}
               <div className="flex items-center gap-2">
-                <Select value={m.role} onValueChange={(v) => changeRole(m, v)} disabled={busyUid === m.id}>
-                  <SelectTrigger className="h-9 w-[140px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {ROLES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                {!isSelf && (
-                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-danger" disabled={busyUid === m.id} onClick={() => removeMember(m)} title="Remove access">
-                    {busyUid === m.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  </Button>
-                )}
+                {/* Only the owner can re-role/remove, and never their own account. */}
+                {isOwner && !isSelf ? (
+                  <>
+                    <Select value={m.role} onValueChange={(v) => changeRole(m, v)} disabled={busyUid === m.id}>
+                      <SelectTrigger className="h-9 w-[140px]"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {ROLES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-danger" disabled={busyUid === m.id} onClick={() => removeMember(m)} title="Remove access">
+                      {busyUid === m.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    </Button>
+                  </>
+                ) : null}
               </div>
             </Card>
           );
@@ -249,7 +260,10 @@ export default function Staff() {
       </div>
 
       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-        <ShieldCheck className="w-3.5 h-3.5 text-success" /> Admin & Manager reach the back office; Pharmacist & Cashier land in POS. Billing, Settings and Staff stay admin-only.
+        <ShieldCheck className="w-3.5 h-3.5 text-success" />
+        {isOwner
+          ? "As the pharmacy owner you can invite staff and change anyone's role — except your own."
+          : "You can invite new staff, but only the pharmacy owner can change existing roles or remove members."}
       </p>
     </div>
   );

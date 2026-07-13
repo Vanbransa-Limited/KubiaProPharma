@@ -24,7 +24,6 @@ import { roleHome, isWorkerRole } from '@/lib/roles';
 const Landing = lazy(() => import('@/pages/Landing'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const POS = lazy(() => import('@/pages/POS'));
-const OTCSales = lazy(() => import('@/pages/OTCSales'));
 const Products = lazy(() => import('@/pages/Products'));
 const Inventory = lazy(() => import('@/pages/Inventory'));
 const BulkStockUpdate = lazy(() => import('@/pages/BulkStockUpdate'));
@@ -159,7 +158,8 @@ const AuthenticatedApp = () => {
             <Route path="/revenue-dashboard" element={<TenantOnly><RevenueDashboard /></TenantOnly>} />
           </Route>
           <Route path="/pos" element={<TenantOnly><POS /></TenantOnly>} />
-          <Route path="/otc-sales" element={<TenantOnly><OTCSales /></TenantOnly>} />
+          {/* OTC Sales merged into the single POS register. */}
+          <Route path="/otc-sales" element={<Navigate to="/pos" replace />} />
         </Route>
 
         <Route path="*" element={<PageNotFound />} />

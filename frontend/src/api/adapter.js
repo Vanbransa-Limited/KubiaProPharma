@@ -20,6 +20,7 @@ const COLLECTIONS = {
   PurchaseOrder: 'purchaseOrders', Supplier: 'suppliers', SupplierPayment: 'supplierPayments',
   Discount: 'discounts', Expense: 'expenses', Shift: 'shifts', Alert: 'alerts',
   AuditLog: 'auditLogs', Subscription: 'subscriptions', User: 'users',
+  Organization: 'organizations',
 };
 
 // Old Base44 function name -> new Cloud Function callable.
@@ -180,9 +181,15 @@ const authApi = {
 // ---- integrations ----
 const integrations = {
   Core: {
-    async InvokeLLM({ prompt, system, response_json_schema }) {
+    async InvokeLLM({ prompt, system, response_json_schema, images, file_urls, feature }) {
       const fn = httpsCallable(functions, 'invokeLLM');
-      const { data } = await fn({ prompt, system, expectJson: !!response_json_schema });
+      // Accept images as [{url}|{base64,mediaType}] or file_urls as [url string].
+      const imgs = images || (file_urls || []).map((url) => ({ url }));
+      const { data } = await fn({
+        prompt, system, expectJson: !!response_json_schema,
+        feature: feature || 'legacy',
+        images: imgs.length ? imgs : undefined,
+      });
       return response_json_schema ? data.json : data.text;
     },
     async UploadFile({ file }) {

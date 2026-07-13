@@ -2,6 +2,7 @@ import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https
 import { z } from "zod";
 import { db, adminAuth, FieldValue } from "../lib/firebase";
 import { requireActor, requireRole } from "../lib/auth";
+import { requireOrgOwner } from "../lib/orgs";
 import { sendEmail } from "../lib/email";
 import { escapeHtml } from "../lib/format";
 import { APP_BASE_URL } from "../lib/config";
@@ -38,6 +39,16 @@ export const inviteStaff = onCall(
     const isNewMember = !(existing && existingOrg === actor.orgId);
     if (isNewMember) {
       await enforceSeatLimit(actor.orgId);
+    } else {
+      // Re-inviting an EXISTING member with a different role is a role change —
+      // only the owner may do that, and never to your own account.
+      const currentRole = (existing?.customClaims as { role?: string } | undefined)?.role;
+      if (role !== currentRole) {
+        if (existing?.uid === actor.uid) {
+          throw new HttpsError("failed-precondition", "You cannot change your own role.");
+        }
+        await requireOrgOwner(actor.orgId, actor.uid);
+      }
     }
 
     // Create the account if it doesn't exist yet (no password — set via the link).

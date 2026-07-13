@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Package, ShoppingCart, FileText, Users, Truck,
   BarChart3, Bell, Settings, ChevronLeft, ChevronRight, ChevronDown, Pill,
-  LogOut, ClipboardList, ClipboardCheck, Zap, RotateCcw, Upload, Tag, FileCheck,
+  LogOut, ClipboardList, ClipboardCheck, RotateCcw, Upload, Tag, FileCheck,
   Wallet, CreditCard, ShieldCheck, Clock3, Calculator, History, Brain, Building2, TrendingUp,
   LifeBuoy, Building, Briefcase, Shield, Activity
 } from "lucide-react";
@@ -19,7 +19,6 @@ const NAV_GROUPS = [
   { items: [{ label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" }] },
   { key: "Sell", icon: ShoppingCart, items: [
     { label: "Point of Sale", icon: ShoppingCart, path: "/pos" },
-    { label: "OTC Sales", icon: Zap, path: "/otc-sales" },
     { label: "Returns", icon: RotateCcw, path: "/returns" },
     { label: "Shifts & Till", icon: Clock3, path: "/shifts" },
   ] },

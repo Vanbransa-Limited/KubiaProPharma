@@ -48,7 +48,7 @@ async function main() {
     platformRole: "super_admin",
   });
 
-  await db.doc(`organizations/${ORG}`).set({ name: "Test Pharmacy", reportEmail: "owner@test.dev" });
+  await db.doc(`organizations/${ORG}`).set({ name: "Test Pharmacy", reportEmail: "owner@test.dev", owner_uid: UID });
   await db.doc(`users/${UID}`).set({ orgId: ORG, role: "admin", email: "admin@test.dev" });
   await db.doc(`organizations/${SUPER_ORG}`).set({
     name: "Kubia Platform",
