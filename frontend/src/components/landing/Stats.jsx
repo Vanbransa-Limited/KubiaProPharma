@@ -2,34 +2,36 @@ import React from "react";
 import { motion } from "framer-motion";
 
 const stats = [
-  { value: "12+", label: "Integrated Modules" },
-  { value: "99.9%", label: "Uptime Guarantee" },
-  { value: "60-day", label: "Forecast Window" },
-  { value: "24/7", label: "Automated Alerts" },
+  { value: "99.4%", label: "OCR Scan Accuracy", sub: "Verified prescription data extraction" },
+  { value: "4.5%", label: "Expiry Loss Reduction", sub: "Saved through FEFO batch tracking" },
+  { value: "60-Day", label: "Demand Forecast", sub: "Predictive inventory replenishment" },
+  { value: "24/7", label: "Automated Supplier POs", sub: "Instant stock safety triggers" },
 ];
 
 export default function Stats() {
   return (
-    <section className="py-20 bg-foreground relative overflow-hidden">
-      <div className="absolute inset-0">
-        <div className="absolute top-0 left-1/4 w-[400px] h-[400px] bg-primary/20 rounded-full blur-[100px]" />
-        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-accent/10 rounded-full blur-[100px]" />
+    <section className="py-24 bg-white text-slate-900 relative overflow-hidden border-y border-slate-200">
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-0 left-1/3 w-[500px] h-[500px] bg-orange-400/10 rounded-full blur-[140px]" />
+        <div className="absolute bottom-0 right-1/3 w-[500px] h-[500px] bg-amber-400/10 rounded-full blur-[140px]" />
       </div>
-      <div className="relative max-w-7xl mx-auto px-6">
+
+      <div className="relative max-w-7xl mx-auto px-6 z-10">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
           {stats.map((s, i) => (
             <motion.div
               key={s.label}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.08 }}
-              className="text-center"
+              className="p-8 rounded-3xl bg-slate-50 border border-slate-200 backdrop-blur-xl text-center space-y-2 hover:border-orange-500/50 hover:shadow-xl transition-all duration-300 group"
             >
-              <p className="text-5xl md:text-6xl font-extrabold bg-gradient-to-r from-primary via-accent to-chart-3 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(249,115,22,0.2)]">
+              <p className="text-4xl md:text-5xl lg:text-6xl font-black bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 bg-clip-text text-transparent group-hover:scale-105 transition-transform">
                 {s.value}
               </p>
-              <p className="text-sm text-card/60 mt-3 font-bold uppercase tracking-wider">{s.label}</p>
+              <p className="text-sm font-extrabold text-slate-900">{s.label}</p>
+              <p className="text-xs text-slate-600 font-semibold">{s.sub}</p>
             </motion.div>
           ))}
         </div>
