@@ -69,6 +69,10 @@
     { "collectionGroup": "discounts", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "orgId", "order": "ASCENDING" },
       { "fieldPath": "code", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "financeEntries", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" },
+      { "fieldPath": "occurredAt", "order": "DESCENDING" }
     ]}
   ],
   "fieldOverrides": []
