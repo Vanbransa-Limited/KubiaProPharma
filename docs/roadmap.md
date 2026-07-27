@@ -24,11 +24,11 @@ On the vision foundation:
 4. Rewire the 8 existing AI components to actually send images.
 - *Decisions:* which model (Anthropic vs Gemini) default; how much "act" the assistant may do; tool-use scope.
 
-## Workstream 3 — Unified Finance module
-- `financeEntries` ledger (server-written): every money event (sale, return, expense, supplier payment, adjustment, VAT) normalized in cents.
-- Finance workspace page (cash position, P&L, VAT, receivables/payables).
-- Point Reports + "Ask your data" AI at the ledger.
-- Fix the **manual Controlled-Drug register write gap** (needs a callable; currently blocked by the immutable rule).
+## Workstream 3 — Unified Finance module  *(core shipped)*
+- ~~`financeEntries` ledger (server-written)~~ **done** — triggers mirror sales, returns, expenses and supplier payments; deterministic ids (`type_sourceId`) so retries never duplicate; amounts normalized to cents.
+- ~~Finance workspace page~~ **done** — `/finance`, manager-tier read via rules.
+- ~~Fix the **manual Controlled-Drug register write gap**~~ **done** — `logControlledDrug` callable (admin+pharmacist, zod-validated, server-set actor fields).
+- **Remaining:** point Reports + "Ask your data" AI at the ledger; adjustment/VAT entry types; receivables/payables in the workspace.
 
 ## Workstream 4 — Worker PIN switching (Stage 3)
 - Hashed PINs per worker; secure custom-token exchange for fast switching on a shared terminal; wires the dock's disabled "Switch user".
@@ -43,3 +43,38 @@ On the vision foundation:
 - Platform: durable reporting models (vs live scans), rules/index hardening, audited support-session access.
 - CD-log hash-chaining (if regulators require).
 - Base44 → Firebase **data migration**; deploy to real Firebase + Paystack activation + live keys.
+
+## Go-live runbook — `kubiapropharma-2026`
+
+Verified against the live project on 2026-07-27. Firestore is deployed; everything else is blocked
+on console/billing actions that cannot be done from the CLI.
+
+**Done**
+- Firestore database created; `firestore.rules` released; `firestore.indexes.json` deployed.
+
+**Blocked — in this order (each gates the next)**
+1. **Upgrade to Blaze.** Probe: `firebase functions:list` fails, so the Functions API is unavailable.
+   Functions v2 *and* Secret Manager both require Blaze, so nothing below can proceed first.
+2. **Initialize Auth** + enable Email/Password. Probe: `firebase auth:export` returns
+   `CONFIGURATION_NOT_FOUND` — Auth has never been set up, so no one can sign in.
+3. **Set up Storage** (console "Get Started", pick a location). `firebase deploy --only storage`
+   fails until then; product images and uploads depend on it.
+4. **Set the four secrets** (needs Blaze). Run interactively so values never land in a shell history
+   or a transcript:
+   ```
+   firebase functions:secrets:set PAYSTACK_SECRET_KEY --project kubiapropharma-2026
+   firebase functions:secrets:set RESEND_API_KEY      --project kubiapropharma-2026
+   firebase functions:secrets:set ANTHROPIC_API_KEY   --project kubiapropharma-2026
+   firebase functions:secrets:set GEMINI_API_KEY      --project kubiapropharma-2026
+   ```
+5. **Deploy** `firebase deploy --only functions,storage,hosting`.
+
+**Frontend production env.** `frontend/.env.production` holds the real web config and is gitignored,
+so it exists only on the machine that created it — recreate it elsewhere with
+`firebase apps:sdkconfig web`. It must keep `VITE_USE_EMULATORS=false` and an empty `VITE_DEMO_LOGIN`:
+`.env.local` is emulator config (`demo-kubia`, auto-login as `admin@test.dev`), and Vite loads
+`.env.production` after `.env.local` so those two keys are what stop demo auto-login reaching a build.
+After building, sanity-check the bundle:
+```
+grep -rl "127.0.0.1\|demo-kubia\|admin@test.dev" frontend/dist   # must return nothing
+```
