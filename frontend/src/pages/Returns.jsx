@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { RotateCcw, Search, ArrowLeft, Check } from "lucide-react";
+import { RotateCcw, Search, ArrowLeft, Check, Coins, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+
+const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 const RETURN_REASONS = [
   { value: "damaged", label: "Damaged / Defective" },
@@ -137,18 +141,18 @@ export default function Returns() {
   // Return processing view
   if (step === "process" && selectedSale) {
     return (
-      <div className="p-6 space-y-5 max-w-[900px]">
+      <div className="p-4 sm:p-6 space-y-5 max-w-[900px]">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => { setStep("select"); setSelectedSale(null); }}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-semibold">Process Return</h1>
+            <h1 className="text-xl font-bold tracking-tight">Process Return</h1>
             <p className="text-sm text-muted-foreground">Invoice {selectedSale.invoice_number} · {selectedSale.customer_name || "Walk-in"}</p>
           </div>
         </div>
 
-        <div className="bg-card rounded-xl border">
+        <div className={card}>
           <div className="p-4 border-b">
             <h3 className="text-sm font-semibold">Select items to return</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Tap items to return, set quantity, and choose a reason for each</p>
@@ -157,7 +161,7 @@ export default function Returns() {
             {(selectedSale.items || []).map((item, idx) => {
               const isSelected = !!returnQty[idx];
               return (
-                <div key={idx} className={`p-4 ${isSelected ? "bg-amber-50/50" : ""}`}>
+                <div key={idx} className={`p-4 ${isSelected ? "bg-warning/5" : ""}`}>
                   <div className="flex items-start gap-3">
                     <button
                       onClick={() => toggleItem(idx)}
@@ -165,7 +169,7 @@ export default function Returns() {
                         isSelected ? "bg-primary border-primary" : "border-input hover:border-primary"
                       }`}
                     >
-                      {isSelected && <Check className="w-3 h-3 text-white" />}
+                      {isSelected && <Check className="w-3 h-3 text-primary-foreground" />}
                     </button>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start">
@@ -173,7 +177,7 @@ export default function Returns() {
                           <p className="font-medium text-sm">{item.product_name}</p>
                           <p className="text-xs text-muted-foreground">Qty sold: {item.quantity} · Batch: {item.batch_no || "—"} · KSh {(item.unit_price || 0).toLocaleString()}</p>
                         </div>
-                        <span className="text-sm font-semibold">KSh {(item.total || 0).toLocaleString()}</span>
+                        <span className="text-sm font-semibold tabular-nums">KSh {(item.total || 0).toLocaleString()}</span>
                       </div>
                       {isSelected && (
                         <div className="flex flex-wrap items-center gap-3 mt-3">
@@ -197,7 +201,7 @@ export default function Returns() {
                               </SelectContent>
                             </Select>
                           </div>
-                          <span className="text-sm font-medium text-red-600">Refund: KSh {((item.unit_price || 0) * returnQty[idx].qty).toLocaleString()}</span>
+                          <span className="text-sm font-medium text-danger tabular-nums">Refund: KSh {((item.unit_price || 0) * returnQty[idx].qty).toLocaleString()}</span>
                         </div>
                       )}
                     </div>
@@ -208,7 +212,7 @@ export default function Returns() {
           </div>
         </div>
 
-        <div className="bg-card rounded-xl border p-4 space-y-4">
+        <div className={`${card} p-4 space-y-4`}>
           <h3 className="text-sm font-semibold">Return Details</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -239,7 +243,7 @@ export default function Returns() {
           <div className="flex items-center justify-between border-t pt-3">
             <div>
               <p className="text-xs text-muted-foreground">Total refund</p>
-              <p className="text-2xl font-bold text-red-600">KSh {totalRefund.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-danger tabular-nums">KSh {totalRefund.toLocaleString()}</p>
             </div>
             <Button onClick={processReturnViaCallable} disabled={processing || selectedItems.length === 0} className="gap-2">
               <RotateCcw className="w-4 h-4" />
@@ -254,7 +258,7 @@ export default function Returns() {
   // Sale selection view
   if (step === "select") {
     return (
-      <div className="p-6 space-y-5 max-w-[1400px]">
+      <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => setStep("list")}><ArrowLeft className="w-4 h-4" /></Button>
           <PageHeader title="New Return" subtitle="Select the original sale to process a return" />
@@ -263,29 +267,29 @@ export default function Returns() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search by invoice or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <div className="bg-card rounded-xl border overflow-hidden">
+        <div className={`${card} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b bg-muted/30">
-                  <th className="text-left p-3 font-medium text-muted-foreground">Invoice</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Customer</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-                  <th className="text-right p-3 font-medium text-muted-foreground">Items</th>
-                  <th className="text-right p-3 font-medium text-muted-foreground">Total</th>
-                  <th className="text-right p-3 font-medium text-muted-foreground">Action</th>
+                <tr className="border-b bg-secondary/60">
+                  <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Invoice</th>
+                  <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Customer</th>
+                  <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date</th>
+                  <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Items</th>
+                  <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Total</th>
+                  <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredSales.length === 0 ? (
                   <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No completed sales found</td></tr>
                 ) : filteredSales.map(s => (
-                  <tr key={s.id} className="border-b last:border-0 hover:bg-muted/20">
+                  <tr key={s.id} className="border-b last:border-0 hover:bg-background">
                     <td className="p-3 font-mono text-xs font-medium">{s.invoice_number}</td>
                     <td className="p-3">{s.customer_name || "Walk-in"}</td>
                     <td className="p-3 text-muted-foreground">{moment(s.created_date).format("DD MMM YYYY")}</td>
-                    <td className="p-3 text-right">{s.items?.length || 0}</td>
-                    <td className="p-3 text-right font-semibold">KSh {(s.grand_total || 0).toLocaleString()}</td>
+                    <td className="p-3 text-right tabular-nums">{s.items?.length || 0}</td>
+                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(s.grand_total || 0).toLocaleString()}</td>
                     <td className="p-3 text-right">
                       <Button size="sm" variant="outline" onClick={() => startReturn(s)} className="gap-1.5">
                         <RotateCcw className="w-3.5 h-3.5" /> Return
@@ -302,52 +306,61 @@ export default function Returns() {
   }
 
   // Default: return history list
+  const totalRefunded = returns.reduce((s, r) => s + (r.total_refund || 0), 0);
+  const itemsReturned = returns.reduce((s, r) => s + (r.items?.length || 0), 0);
+  const monthReturns = returns.filter(r => moment(r.created_date).isSame(moment(), "month")).length;
+
   return (
-    <div className="p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Returns" subtitle={`${returns.length} return records`}>
         <Button onClick={() => { setStep("select"); setSearch(""); }} className="gap-2">
           <RotateCcw className="w-4 h-4" /> New Return
         </Button>
       </PageHeader>
 
+      <StatStrip items={[
+        { label: "Total returns", value: returns.length, icon: RotateCcw, chip: "bg-primary/10 text-primary" },
+        { label: "Total refunded", value: `KSh ${totalRefunded.toLocaleString()}`, icon: Coins, chip: "bg-danger/10 text-danger" },
+        { label: "Items returned", value: itemsReturned, icon: Receipt, chip: "bg-warning/10 text-warning" },
+        { label: "This month", value: monthReturns, icon: RotateCcw, chip: "bg-success/10 text-success" },
+      ]} />
+
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input placeholder="Search returns..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
       </div>
 
-      <div className="bg-card rounded-xl border overflow-hidden">
+      <div className={`${card} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-3 font-medium text-muted-foreground">Return #</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Invoice</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Customer</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Items</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Reason</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Refund</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Actions</th>
+              <tr className="border-b bg-secondary/60">
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Return #</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Invoice</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Customer</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Items</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Reason</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Refund</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredReturns.length === 0 ? (
                 <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No returns yet</td></tr>
               ) : filteredReturns.map(r => (
-                <tr key={r.id} className="border-b last:border-0 hover:bg-muted/20">
+                <tr key={r.id} className="border-b last:border-0 hover:bg-background">
                   <td className="p-3 font-mono text-xs font-medium">{r.return_number}</td>
                   <td className="p-3 font-mono text-xs">{r.invoice_number}</td>
                   <td className="p-3">{r.customer_name || "Walk-in"}</td>
                   <td className="p-3 text-muted-foreground">{moment(r.created_date).format("DD MMM YYYY")}</td>
-                  <td className="p-3 text-right">{r.items?.length || 0}</td>
+                  <td className="p-3 text-right tabular-nums">{r.items?.length || 0}</td>
                   <td className="p-3">
-                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">
-                      {r.reason?.replace("_", " ")}
-                    </span>
+                    <Pill tone="warning">{r.reason?.replace("_", " ")}</Pill>
                   </td>
-                  <td className="p-3 text-right font-semibold text-red-600">KSh {(r.total_refund || 0).toLocaleString()}</td>
+                  <td className="p-3 text-right font-semibold text-danger tabular-nums">KSh {(r.total_refund || 0).toLocaleString()}</td>
                   <td className="p-3 text-right">
-                    <button onClick={() => setSelectedSale(r)} className="p-1.5 rounded-lg hover:bg-muted text-xs text-primary font-medium">View</button>
+                    <button onClick={() => setSelectedSale(r)} className="p-1.5 rounded-lg hover:bg-secondary text-xs text-primary font-medium transition-colors">View</button>
                   </td>
                 </tr>
               ))}
@@ -373,7 +386,7 @@ export default function Returns() {
                   <div key={i} className="space-y-1">
                     <div className="flex justify-between">
                       <span>{item.product_name} × {item.quantity_returned}</span>
-                      <span className="font-medium text-red-600">KSh {(item.refund_amount || 0).toLocaleString()}</span>
+                      <span className="font-medium text-danger tabular-nums">KSh {(item.refund_amount || 0).toLocaleString()}</span>
                     </div>
                     <p className="text-xs text-muted-foreground">Reason: {item.reason?.replace("_", " ") || "—"}</p>
                   </div>
@@ -387,7 +400,7 @@ export default function Returns() {
               )}
               <div className="border-t pt-3 flex justify-between font-bold text-base">
                 <span>Total Refund</span>
-                <span className="text-red-600">KSh {(selectedSale.total_refund || 0).toLocaleString()}</span>
+                <span className="text-danger tabular-nums">KSh {(selectedSale.total_refund || 0).toLocaleString()}</span>
               </div>
             </div>
           )}

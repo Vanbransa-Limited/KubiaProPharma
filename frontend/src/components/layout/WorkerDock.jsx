@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { canAccess } from "@/lib/roles";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
-  ShoppingCart, Zap, RotateCcw, Clock3, Users, Pill, FileCheck, ShieldCheck,
+  ShoppingCart, RotateCcw, Clock3, Users, Pill, FileCheck, ShieldCheck,
   LogOut, UserCog, LayoutGrid, X,
 } from "lucide-react";
 
@@ -14,7 +14,6 @@ import {
 // are filtered to what the role may access (see lib/roles.js).
 const DOCK_ITEMS = [
   { label: "Sell", icon: ShoppingCart, path: "/pos" },
-  { label: "OTC Sales", icon: Zap, path: "/otc-sales" },
   { label: "Returns", icon: RotateCcw, path: "/returns" },
   { label: "Shift / Till", icon: Clock3, path: "/shifts" },
   { label: "Customers", icon: Users, path: "/customers" },

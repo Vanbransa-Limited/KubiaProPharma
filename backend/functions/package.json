@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
-    "emulate": "npm run build && firebase emulators:start --only functions,firestore,auth --project demo-kubia",
+    "emulate": "npm run build && firebase emulators:start --only functions,firestore,auth,storage --project demo-kubia",
     "seed": "node scripts/seed.mjs",
     "smoke": "node scripts/smoke.mjs",
     "test:e2e": "node scripts/seed.mjs && node scripts/smoke.mjs",

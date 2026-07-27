@@ -8,7 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Tag, Percent, Banknote, Pencil, Trash2, Copy } from "lucide-react";
+import StatStrip from "@/components/shared/StatStrip";
+import { Plus, Tag, Percent, Banknote, Pencil, Trash2, Copy, CheckCircle2, Clock } from "lucide-react";
 
 const CATEGORIES = ["Tablets", "Capsules", "Syrups", "Injections", "Ointments", "Drops", "Surgical", "OTC", "Supplements", "Personal Care", "Baby Care", "Other"];
 
@@ -145,21 +146,30 @@ export default function Discounts() {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
+  const activeCount = discounts.filter(d => d.status === "active" && !isExpired(d)).length;
+  const expiredCount = discounts.filter(d => isExpired(d)).length;
+
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-6xl mx-auto">
       <PageHeader title="Discounts & Promotions" subtitle="Create and manage promo codes for checkout">
         <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" /> New Discount</Button>
       </PageHeader>
 
-      <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <StatStrip items={[
+        { label: "Total promos", value: discounts.length, icon: Tag, chip: "bg-primary/10 text-primary" },
+        { label: "Active", value: activeCount, icon: CheckCircle2, chip: "bg-success/10 text-success" },
+        { label: "Expired", value: expiredCount, icon: Clock, chip: "bg-danger/10 text-danger" },
+      ]} />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {discounts.map(d => {
           const expired = isExpired(d);
           const inactive = d.status !== "active" || expired;
           return (
-            <div key={d.id} className={`rounded-xl border p-4 bg-card ${inactive ? "opacity-60" : ""}`}>
+            <div key={d.id} className={`rounded-2xl border p-4 bg-card shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] ${inactive ? "opacity-60" : ""}`}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${d.discount_type === "percentage" ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600"}`}>
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${d.discount_type === "percentage" ? "bg-primary/10 text-primary" : "bg-success/10 text-success"}`}>
                     {d.discount_type === "percentage" ? <Percent className="w-4 h-4" /> : <Banknote className="w-4 h-4" />}
                   </div>
                   <div>
@@ -174,16 +184,16 @@ export default function Discounts() {
               </div>
 
               <div className="mt-3 flex items-center gap-2">
-                <code className="flex-1 text-xs font-mono bg-muted rounded px-2 py-1.5 truncate">{d.code}</code>
-                <button onClick={() => copyCode(d.code)} className="p-1.5 hover:bg-muted rounded"><Copy className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                <code className="flex-1 text-xs font-mono bg-secondary rounded px-2 py-1.5 truncate">{d.code}</code>
+                <button onClick={() => copyCode(d.code)} className="p-1.5 hover:bg-secondary rounded transition-colors"><Copy className="w-3.5 h-3.5 text-muted-foreground" /></button>
               </div>
 
               {(d.min_purchase || d.max_discount_amount || d.usage_limit) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {d.min_purchase > 0 && <span className="text-[11px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">Min KSh {d.min_purchase}</span>}
-                  {d.max_discount_amount > 0 && <span className="text-[11px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded">Max KSh {d.max_discount_amount}</span>}
-                  {d.usage_limit > 0 && <span className="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{d.usage_count || 0}/{d.usage_limit} used</span>}
-                  {expired && <span className="text-[11px] bg-red-50 text-red-600 px-1.5 py-0.5 rounded">Expired</span>}
+                  {d.min_purchase > 0 && <span className="text-[11px] bg-warning/10 text-warning px-1.5 py-0.5 rounded tabular-nums">Min KSh {d.min_purchase}</span>}
+                  {d.max_discount_amount > 0 && <span className="text-[11px] bg-primary/10 text-primary px-1.5 py-0.5 rounded tabular-nums">Max KSh {d.max_discount_amount}</span>}
+                  {d.usage_limit > 0 && <span className="text-[11px] bg-secondary text-muted-foreground px-1.5 py-0.5 rounded tabular-nums">{d.usage_count || 0}/{d.usage_limit} used</span>}
+                  {expired && <span className="text-[11px] bg-danger/10 text-danger px-1.5 py-0.5 rounded">Expired</span>}
                 </div>
               )}
 
@@ -193,7 +203,7 @@ export default function Discounts() {
 
               <div className="mt-3 flex gap-2">
                 <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={() => openEdit(d)}><Pencil className="w-3.5 h-3.5" /> Edit</Button>
-                <Button variant="ghost" size="sm" className="text-red-500" onClick={() => handleDelete(d.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                <Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDelete(d.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
               </div>
             </div>
           );

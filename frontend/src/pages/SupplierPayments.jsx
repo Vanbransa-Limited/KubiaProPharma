@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Plus, Trash2, CreditCard, TrendingDown, AlertCircle } from "lucide-react";
+import { Plus, Trash2, CreditCard, TrendingDown, AlertCircle, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+
+const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function SupplierPayments() {
   const [payments, setPayments] = useState([]);
@@ -67,30 +70,31 @@ export default function SupplierPayments() {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-6 space-y-4 max-w-[1200px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Supplier Payments" subtitle="Track payables and payment status per supplier">
         <Button className="gap-2" onClick={() => setShowAdd(true)}><Plus className="w-4 h-4" /> Record Payment</Button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-lg border p-4 bg-red-50"><div className="flex items-center gap-2 text-red-600 mb-1"><AlertCircle className="w-4 h-4" /><span className="text-xs">Total Outstanding</span></div><p className="text-xl font-bold text-red-700">KSh {totalOutstanding.toLocaleString()}</p></div>
-        <div className="rounded-lg border p-4 bg-emerald-50"><div className="flex items-center gap-2 text-emerald-600 mb-1"><CreditCard className="w-4 h-4" /><span className="text-xs">Total Paid</span></div><p className="text-xl font-bold text-emerald-700">KSh {totalPaid.toLocaleString()}</p></div>
-        <div className="rounded-lg border p-4"><div className="flex items-center gap-2 mb-1"><TrendingDown className="w-4 h-4 text-primary" /><span className="text-xs text-muted-foreground">Suppliers Owed</span></div><p className="text-xl font-bold">{outstanding.length}</p></div>
-      </div>
+      <StatStrip items={[
+        { label: "Total outstanding", value: `KSh ${totalOutstanding.toLocaleString()}`, icon: AlertCircle, chip: "bg-danger/10 text-danger" },
+        { label: "Total paid", value: `KSh ${totalPaid.toLocaleString()}`, icon: CreditCard, chip: "bg-success/10 text-success" },
+        { label: "Suppliers owed", value: outstanding.length, icon: TrendingDown, chip: "bg-warning/10 text-warning" },
+        { label: "Payments recorded", value: payments.length, icon: Receipt, chip: "bg-primary/10 text-primary" },
+      ]} />
 
       {outstanding.length > 0 && (
-        <div className="rounded-xl border">
+        <div className={`${card} overflow-hidden`}>
           <div className="p-4 border-b"><h3 className="text-sm font-semibold">Outstanding Balances</h3></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-3 font-medium">Supplier</th><th className="p-3 font-medium text-right">PO Total</th><th className="p-3 font-medium text-right">Paid</th><th className="p-3 font-medium text-right">Outstanding</th></tr></thead>
+              <thead><tr className="border-b bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground"><th className="p-3 font-semibold">Supplier</th><th className="p-3 font-semibold text-right">PO Total</th><th className="p-3 font-semibold text-right">Paid</th><th className="p-3 font-semibold text-right">Outstanding</th></tr></thead>
               <tbody>
                 {outstanding.map((o, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={i} className="border-b last:border-0 hover:bg-background">
                     <td className="p-3 font-medium">{o.name}</td>
-                    <td className="p-3 text-right">KSh {o.poTotal.toLocaleString()}</td>
-                    <td className="p-3 text-right text-emerald-600">KSh {o.paidTotal.toLocaleString()}</td>
-                    <td className="p-3 text-right font-semibold text-red-600">KSh {o.outstanding.toLocaleString()}</td>
+                    <td className="p-3 text-right tabular-nums">KSh {o.poTotal.toLocaleString()}</td>
+                    <td className="p-3 text-right text-success tabular-nums">KSh {o.paidTotal.toLocaleString()}</td>
+                    <td className="p-3 text-right font-semibold text-danger tabular-nums">KSh {o.outstanding.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -99,22 +103,22 @@ export default function SupplierPayments() {
         </div>
       )}
 
-      <div className="rounded-xl border">
+      <div className={`${card} overflow-hidden`}>
         <div className="p-4 border-b"><h3 className="text-sm font-semibold">Payment History</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-3 font-medium">Date</th><th className="p-3 font-medium">Supplier</th><th className="p-3 font-medium">PO Ref</th><th className="p-3 font-medium text-right">Amount</th><th className="p-3 font-medium">Method</th><th className="p-3 font-medium">Reference</th><th className="p-3"></th></tr></thead>
+            <thead><tr className="border-b bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground"><th className="p-3 font-semibold">Date</th><th className="p-3 font-semibold">Supplier</th><th className="p-3 font-semibold">PO Ref</th><th className="p-3 font-semibold text-right">Amount</th><th className="p-3 font-semibold">Method</th><th className="p-3 font-semibold">Reference</th><th className="p-3"></th></tr></thead>
             <tbody>
               {payments.length === 0 ? <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No payments recorded</td></tr> :
                 payments.map(p => (
-                  <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={p.id} className="border-b last:border-0 hover:bg-background">
                     <td className="p-3">{moment(p.payment_date).format("DD MMM YYYY")}</td>
                     <td className="p-3 font-medium">{p.supplier_name}</td>
                     <td className="p-3 text-muted-foreground">{p.po_number || "—"}</td>
-                    <td className="p-3 text-right font-semibold">KSh {(p.amount || 0).toLocaleString()}</td>
+                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(p.amount || 0).toLocaleString()}</td>
                     <td className="p-3 capitalize text-muted-foreground">{p.payment_method}</td>
                     <td className="p-3 text-muted-foreground">{p.reference || "—"}</td>
-                    <td className="p-3"><button onClick={() => remove(p.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500"><Trash2 className="w-3.5 h-3.5" /></button></td>
+                    <td className="p-3"><button onClick={() => remove(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><Trash2 className="w-3.5 h-3.5" /></button></td>
                   </tr>
                 ))}
             </tbody>

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { FileText, Search, Eye, RotateCcw, Receipt } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search, Eye, RotateCcw, Receipt, TrendingUp, ShoppingCart, Coins } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import Pill from "@/components/shared/Pill";
 import InvoiceDialog from "@/components/shared/InvoiceDialog";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
@@ -72,9 +73,18 @@ export default function Sales() {
     return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   }
 
+  const totalRevenue = sales.reduce((s, sale) => s + (sale.grand_total || 0), 0);
+  const avgOrder = sales.length > 0 ? Math.round(totalRevenue / sales.length) : 0;
+
   return (
-    <div className="p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Sales" subtitle={`${sales.length} total transactions`} />
+
+      <StatStrip items={[
+        { label: "Total revenue", value: `KSh ${totalRevenue.toLocaleString()}`, icon: TrendingUp, chip: "bg-success/10 text-success" },
+        { label: "Transactions", value: sales.length, icon: ShoppingCart, chip: "bg-primary/10 text-primary" },
+        { label: "Avg order value", value: `KSh ${avgOrder.toLocaleString()}`, icon: Coins, chip: "bg-warning/10 text-warning" },
+      ]} />
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
@@ -92,47 +102,43 @@ export default function Sales() {
         </Select>
       </div>
 
-      <div className="bg-card rounded-xl border overflow-hidden">
+      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="text-left p-3 font-medium text-muted-foreground">Invoice</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Customer</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Items</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Total</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Payment</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Actions</th>
+              <tr className="border-b bg-secondary/60">
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Invoice</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Customer</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Date</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Items</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Total</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Payment</th>
+                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Status</th>
+                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No sales found</td></tr>
               ) : filtered.map(s => (
-                <tr key={s.id} className="border-b last:border-0 hover:bg-muted/20">
+                <tr key={s.id} className="border-b last:border-0 hover:bg-background transition-colors">
                   <td className="p-3 font-mono text-xs font-medium">{s.invoice_number}</td>
                   <td className="p-3">{s.customer_name || "Walk-in"}</td>
                   <td className="p-3 text-muted-foreground">{moment(s.created_date).format("DD MMM YYYY, h:mm A")}</td>
-                  <td className="p-3 text-right">{s.items?.length || 0}</td>
-                  <td className="p-3 text-right font-semibold">KSh {(s.grand_total || 0).toLocaleString()}</td>
+                  <td className="p-3 text-right tabular-nums">{s.items?.length || 0}</td>
+                  <td className="p-3 text-right font-semibold tabular-nums">KSh {(s.grand_total || 0).toLocaleString()}</td>
                   <td className="p-3"><span className="capitalize">{s.payment_method}</span></td>
                   <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      s.status === "completed" ? "bg-emerald-50 text-emerald-700" :
-                      s.status === "returned" ? "bg-red-50 text-red-700" :
-                      "bg-gray-100 text-gray-600"
-                    }`}>{s.status}</span>
+                    <Pill tone={s.status === "completed" ? "success" : s.status === "returned" ? "danger" : "muted"}>{s.status}</Pill>
                   </td>
                   <td className="p-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setSelectedSale(s)} className="p-1.5 rounded-lg hover:bg-muted"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                      <button onClick={() => setSelectedSale(s)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
                       {s.status === "completed" && (
-                        <button onClick={() => setInvoiceSale(s)} className="p-1.5 rounded-lg hover:bg-emerald-50" title="View invoice"><Receipt className="w-3.5 h-3.5 text-emerald-600" /></button>
+                        <button onClick={() => setInvoiceSale(s)} className="p-1.5 rounded-lg hover:bg-success/10 transition-colors" title="View invoice"><Receipt className="w-3.5 h-3.5 text-success" /></button>
                       )}
                       {s.status === "completed" && (
-                        <button onClick={() => handleReturn(s)} className="p-1.5 rounded-lg hover:bg-red-50"><RotateCcw className="w-3.5 h-3.5 text-red-400" /></button>
+                        <button onClick={() => handleReturn(s)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><RotateCcw className="w-3.5 h-3.5" /></button>
                       )}
                     </div>
                   </td>

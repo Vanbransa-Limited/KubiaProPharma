@@ -12,7 +12,7 @@ export const TENANT_ROLES = ["admin", "manager", "pharmacist", "cashier"];
 const OWNER_ONLY = new Set(["/billing", "/settings", "/staff"]);
 
 // Cashiers: the register + the handful of counter operations.
-const CASHIER_PATHS = ["/pos", "/otc-sales", "/returns", "/shifts", "/customers"];
+const CASHIER_PATHS = ["/pos", "/returns", "/shifts", "/customers"];
 
 // Pharmacists: everything a cashier does, plus dispensing/clinical + stock lookup.
 const PHARMACIST_PATHS = [

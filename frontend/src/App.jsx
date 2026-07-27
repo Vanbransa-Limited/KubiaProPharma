@@ -24,7 +24,6 @@ import { roleHome, isWorkerRole } from '@/lib/roles';
 const Landing = lazy(() => import('@/pages/Landing'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const POS = lazy(() => import('@/pages/POS'));
-const OTCSales = lazy(() => import('@/pages/OTCSales'));
 const Products = lazy(() => import('@/pages/Products'));
 const Inventory = lazy(() => import('@/pages/Inventory'));
 const BulkStockUpdate = lazy(() => import('@/pages/BulkStockUpdate'));
@@ -50,6 +49,7 @@ const Shifts = lazy(() => import('@/pages/Shifts'));
 const TaxReport = lazy(() => import('@/pages/TaxReport'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const Staff = lazy(() => import('@/pages/Staff'));
+const Finance = lazy(() => import('@/pages/Finance'));
 const DemandForecasting = lazy(() => import('@/pages/DemandForecasting'));
 const FileToPDF = lazy(() => import('@/pages/FileToPDF'));
 const Pricing = lazy(() => import('@/pages/Pricing'));
@@ -157,9 +157,11 @@ const AuthenticatedApp = () => {
             <Route path="/file-to-pdf" element={<TenantOnly><FileToPDF /></TenantOnly>} />
             <Route path="/billing" element={<TenantOnly><Billing /></TenantOnly>} />
             <Route path="/revenue-dashboard" element={<TenantOnly><RevenueDashboard /></TenantOnly>} />
+            <Route path="/finance" element={<TenantOnly><Finance /></TenantOnly>} />
           </Route>
           <Route path="/pos" element={<TenantOnly><POS /></TenantOnly>} />
-          <Route path="/otc-sales" element={<TenantOnly><OTCSales /></TenantOnly>} />
+          {/* OTC Sales merged into the single POS register. */}
+          <Route path="/otc-sales" element={<Navigate to="/pos" replace />} />
         </Route>
 
         <Route path="*" element={<PageNotFound />} />

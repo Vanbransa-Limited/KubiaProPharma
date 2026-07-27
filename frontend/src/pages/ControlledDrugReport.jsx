@@ -6,14 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import PageHeader from "@/components/shared/PageHeader";
+import Pill from "@/components/shared/Pill";
 import moment from "moment";
 
-const TXN_COLORS = {
-  received: "bg-emerald-100 text-emerald-700",
-  dispensed: "bg-blue-100 text-blue-700",
-  destroyed: "bg-red-100 text-red-700",
-  returned: "bg-purple-100 text-purple-700",
-  adjusted: "bg-amber-100 text-amber-700",
+const TXN_TONES = {
+  received: "success",
+  dispensed: "primary",
+  destroyed: "danger",
+  returned: "success",
+  adjusted: "warning",
 };
 
 export default function ControlledDrugReport() {
@@ -120,7 +121,7 @@ export default function ControlledDrugReport() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1200px] print:max-w-none">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] print:max-w-none">
       <PageHeader
         title="Controlled Substance Compliance Report"
         subtitle="Dispensing history and stock movement summary for regulatory audits"
@@ -131,7 +132,7 @@ export default function ControlledDrugReport() {
       </PageHeader>
 
       {/* Filters */}
-      <div className="rounded-xl border bg-card p-4 flex flex-wrap items-end gap-3 print:hidden">
+      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] p-4 flex flex-wrap items-end gap-3 print:hidden">
         <div>
           <label className="text-xs font-medium text-muted-foreground block mb-1">From Date</label>
           <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-44" />
@@ -161,7 +162,7 @@ export default function ControlledDrugReport() {
       {/* Print header (only visible on print) */}
       <div className="hidden print:block">
         <h1 className="text-2xl font-bold">Controlled Substance Compliance Report</h1>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           Period: {moment(fromDate).format("DD MMM YYYY")} — {moment(toDate).format("DD MMM YYYY")} ·
           Generated: {moment().format("DD MMM YYYY HH:mm")}
         </p>
@@ -169,17 +170,17 @@ export default function ControlledDrugReport() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <KpiCard icon={ArrowDown} label="Received" value={summary.received} color="text-emerald-600" bg="bg-emerald-50" />
-        <KpiCard icon={ArrowUp} label="Dispensed" value={summary.dispensed} color="text-blue-600" bg="bg-blue-50" />
-        <KpiCard icon={Ban} label="Destroyed" value={summary.destroyed} color="text-red-600" bg="bg-red-50" />
-        <KpiCard icon={RotateCcw} label="Returned" value={summary.returned} color="text-purple-600" bg="bg-purple-50" />
-        <KpiCard icon={Sliders} label="Adjusted" value={summary.adjusted} color="text-amber-600" bg="bg-amber-50" />
-        <KpiCard icon={ShieldCheck} label="Transactions" value={summary.count} color="text-foreground" bg="bg-muted" />
+        <KpiCard icon={ArrowDown} label="Received" value={summary.received} color="text-success" bg="bg-success/10" />
+        <KpiCard icon={ArrowUp} label="Dispensed" value={summary.dispensed} color="text-primary" bg="bg-primary/10" />
+        <KpiCard icon={Ban} label="Destroyed" value={summary.destroyed} color="text-danger" bg="bg-danger/10" />
+        <KpiCard icon={RotateCcw} label="Returned" value={summary.returned} color="text-success" bg="bg-success/10" />
+        <KpiCard icon={Sliders} label="Adjusted" value={summary.adjusted} color="text-warning" bg="bg-warning/10" />
+        <KpiCard icon={ShieldCheck} label="Transactions" value={summary.count} color="text-foreground" bg="bg-secondary" />
       </div>
 
       {/* Chart */}
       {chartData.length > 0 && (
-        <div className="rounded-xl border bg-card p-5 print:hidden">
+        <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] p-5 print:hidden">
           <h3 className="text-sm font-bold mb-4">Stock Movement by Product</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData}>
@@ -188,16 +189,16 @@ export default function ControlledDrugReport() {
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="Received" fill="#10b981" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Dispensed" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Destroyed" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Received" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Dispensed" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Destroyed" fill="hsl(var(--danger))" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       )}
 
       {/* Per-product breakdown table */}
-      <div className="rounded-xl border bg-card overflow-hidden">
+      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
         <div className="p-4 border-b">
           <h3 className="text-sm font-bold">Per-Product Summary</h3>
           <p className="text-xs text-muted-foreground">Stock movement breakdown for each controlled substance</p>
@@ -205,16 +206,16 @@ export default function ControlledDrugReport() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="p-3 font-medium">Product</th>
-                <th className="p-3 font-medium">Schedule</th>
-                <th className="p-3 font-medium text-right">Received</th>
-                <th className="p-3 font-medium text-right">Dispensed</th>
-                <th className="p-3 font-medium text-right">Destroyed</th>
-                <th className="p-3 font-medium text-right">Returned</th>
-                <th className="p-3 font-medium text-right">Adjusted</th>
-                <th className="p-3 font-medium text-right">Current Balance</th>
-                <th className="p-3 font-medium">Last Transaction</th>
+              <tr className="border-b bg-secondary/60 text-left">
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Product</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Schedule</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Received</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Dispensed</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Destroyed</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Returned</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Adjusted</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Current Balance</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Last Transaction</th>
               </tr>
             </thead>
             <tbody>
@@ -222,15 +223,15 @@ export default function ControlledDrugReport() {
                 <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No transactions in selected period</td></tr>
               ) : (
                 productBreakdown.map((p, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
                     <td className="p-3 font-medium">{p.product_name}</td>
                     <td className="p-3">{p.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{p.cd_schedule.toUpperCase()}</span> : "—"}</td>
-                    <td className="p-3 text-right text-emerald-600 font-semibold">{p.received || "—"}</td>
-                    <td className="p-3 text-right text-blue-600 font-semibold">{p.dispensed || "—"}</td>
-                    <td className="p-3 text-right text-red-600 font-semibold">{p.destroyed || "—"}</td>
-                    <td className="p-3 text-right text-purple-600 font-semibold">{p.returned || "—"}</td>
-                    <td className="p-3 text-right text-amber-600 font-semibold">{p.adjusted || "—"}</td>
-                    <td className="p-3 text-right font-mono font-bold">{p.balance}</td>
+                    <td className="p-3 text-right text-success font-semibold tabular-nums">{p.received || "—"}</td>
+                    <td className="p-3 text-right text-primary font-semibold tabular-nums">{p.dispensed || "—"}</td>
+                    <td className="p-3 text-right text-danger font-semibold tabular-nums">{p.destroyed || "—"}</td>
+                    <td className="p-3 text-right text-success font-semibold tabular-nums">{p.returned || "—"}</td>
+                    <td className="p-3 text-right text-warning font-semibold tabular-nums">{p.adjusted || "—"}</td>
+                    <td className="p-3 text-right font-mono font-bold tabular-nums">{p.balance}</td>
                     <td className="p-3 text-muted-foreground whitespace-nowrap">{p.lastTxn ? moment(p.lastTxn).format("DD MMM YYYY HH:mm") : "—"}</td>
                   </tr>
                 ))
@@ -242,25 +243,25 @@ export default function ControlledDrugReport() {
 
       {/* Pharmacist activity */}
       {pharmacistStats.length > 0 && (
-        <div className="rounded-xl border bg-card overflow-hidden">
+        <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
           <div className="p-4 border-b">
             <h3 className="text-sm font-bold">Pharmacist Dispensing Activity</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="p-3 font-medium">Pharmacist</th>
-                  <th className="p-3 font-medium text-right">Dispensing Events</th>
-                  <th className="p-3 font-medium text-right">Total Units Dispensed</th>
+                <tr className="border-b bg-secondary/60 text-left">
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Pharmacist</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Dispensing Events</th>
+                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Total Units Dispensed</th>
                 </tr>
               </thead>
               <tbody>
                 {pharmacistStats.map((p, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
                     <td className="p-3 font-medium">{p.name}</td>
-                    <td className="p-3 text-right">{p.count}</td>
-                    <td className="p-3 text-right font-semibold text-blue-600">{p.dispensed}</td>
+                    <td className="p-3 text-right tabular-nums">{p.count}</td>
+                    <td className="p-3 text-right font-semibold text-primary tabular-nums">{p.dispensed}</td>
                   </tr>
                 ))}
               </tbody>
@@ -270,7 +271,7 @@ export default function ControlledDrugReport() {
       )}
 
       {/* Full transaction log */}
-      <div className="rounded-xl border bg-card overflow-hidden">
+      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
         <div className="p-4 border-b">
           <h3 className="text-sm font-bold">Transaction Log ({filteredLogs.length})</h3>
           <p className="text-xs text-muted-foreground">Detailed audit trail for the selected period</p>
@@ -278,18 +279,18 @@ export default function ControlledDrugReport() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="p-3 font-medium">Date/Time</th>
-                <th className="p-3 font-medium">Product</th>
-                <th className="p-3 font-medium">Schedule</th>
-                <th className="p-3 font-medium">Batch</th>
-                <th className="p-3 font-medium">Type</th>
-                <th className="p-3 font-medium text-right">Qty</th>
-                <th className="p-3 font-medium text-right">Balance</th>
-                <th className="p-3 font-medium">Patient</th>
-                <th className="p-3 font-medium">Prescriber</th>
-                <th className="p-3 font-medium">Pharmacist</th>
-                <th className="p-3 font-medium">Reference</th>
+              <tr className="border-b bg-secondary/60 text-left">
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date/Time</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Product</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Schedule</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Batch</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Type</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Qty</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Balance</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Patient</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Prescriber</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Pharmacist</th>
+                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Reference</th>
               </tr>
             </thead>
             <tbody>
@@ -297,18 +298,16 @@ export default function ControlledDrugReport() {
                 <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">No transactions in selected period</td></tr>
               ) : (
                 filteredLogs.map((l) => (
-                  <tr key={l.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <tr key={l.id} className="border-b last:border-0 hover:bg-background transition-colors">
                     <td className="p-3 whitespace-nowrap">{moment(l.transaction_date).format("DD MMM YYYY HH:mm")}</td>
                     <td className="p-3 font-medium">{l.product_name}</td>
                     <td className="p-3">{l.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{l.cd_schedule.toUpperCase()}</span> : "—"}</td>
                     <td className="p-3 text-muted-foreground">{l.batch_no || "—"}</td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${TXN_COLORS[l.transaction_type] || "bg-gray-100 text-gray-700"}`}>
-                        {l.transaction_type}
-                      </span>
+                      <Pill tone={TXN_TONES[l.transaction_type] || "muted"}>{l.transaction_type}</Pill>
                     </td>
-                    <td className="p-3 text-right font-semibold">{l.quantity}</td>
-                    <td className="p-3 text-right font-mono">{l.balance_after ?? "—"}</td>
+                    <td className="p-3 text-right font-semibold tabular-nums">{l.quantity}</td>
+                    <td className="p-3 text-right font-mono tabular-nums">{l.balance_after ?? "—"}</td>
                     <td className="p-3 text-muted-foreground">{l.patient_name || "—"}</td>
                     <td className="p-3 text-muted-foreground">{l.prescriber_name || "—"}</td>
                     <td className="p-3 text-muted-foreground">{l.pharmacist_name || "—"}</td>
@@ -326,11 +325,11 @@ export default function ControlledDrugReport() {
 
 function KpiCard({ icon: Icon, label, value, color, bg }) {
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className={`w-9 h-9 rounded-lg ${bg} flex items-center justify-center mb-3`}>
+    <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] p-4">
+      <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center mb-3`}>
         <Icon className={`w-5 h-5 ${color}`} />
       </div>
-      <p className="text-2xl font-extrabold">{value}</p>
+      <p className="text-2xl font-extrabold tabular-nums">{value}</p>
       <p className="text-xs text-muted-foreground font-medium mt-0.5">{label}</p>
     </div>
   );

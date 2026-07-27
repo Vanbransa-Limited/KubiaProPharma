@@ -2,6 +2,7 @@ import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https
 import { z } from "zod";
 import { db, adminAuth, FieldValue } from "../lib/firebase";
 import { requireActor, requireRole } from "../lib/auth";
+import { requireOrgOwner } from "../lib/orgs";
 
 const Input = z.object({
   targetUid: z.string().min(1),
@@ -9,15 +10,19 @@ const Input = z.object({
 });
 
 /**
- * Admin assigns a role to another user in their own org. Sets the { orgId, role }
- * custom claims that Firestore rules and requireActor depend on, mirrors the
- * membership to the users/{uid} document, and keeps an org-scoped membership
- * record for the upcoming granular RBAC model.
+ * Change an existing member's role. Restricted to the pharmacy OWNER (the
+ * founding admin) — regular admins can invite new users but not re-role people —
+ * and nobody may change their own role. Sets custom claims + mirrors records.
  */
 export const setUserRole = onCall(async (req: CallableRequest) => {
   const actor = requireActor(req);
   requireRole(actor, "admin");
   const { targetUid, role } = parse(req.data);
+
+  if (targetUid === actor.uid) {
+    throw new HttpsError("failed-precondition", "You cannot change your own role.");
+  }
+  await requireOrgOwner(actor.orgId, actor.uid);
 
   // A target already claimed by a different org may not be reassigned here.
   const target = await adminAuth.getUser(targetUid).catch(() => null);

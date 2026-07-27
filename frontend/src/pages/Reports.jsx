@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { BarChart3, TrendingUp, Package, AlertTriangle, Calendar, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BarChart3, TrendingUp, Package } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import StatCard from "@/components/shared/StatCard";
 import AIInsights from "@/components/shared/AIInsights";
 import moment from "moment";
 
-const COLORS = ["#007BFF", "#0ea5e9", "#eab308", "#a855f7", "#ef4444", "#06b6d4", "#f97316"];
+const COLORS = ["#F4711E", "#F0A93A", "#D3560C", "#3F8F62", "#9A5B2E", "#E8574A"];
+const CHART_TOOLTIP = { borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12, fontWeight: 700 };
+const CARD = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function Reports() {
   const [sales, setSales] = useState([]);
@@ -77,10 +79,10 @@ export default function Reports() {
 
   // Expiry risk
   const expiryBuckets = [
-    { label: "Expired", batches: batches.filter(b => moment(b.expiry_date).isBefore(moment())), color: "text-red-600 bg-red-50" },
-    { label: "30 days", batches: batches.filter(b => { const d = moment(b.expiry_date).diff(moment(), "days"); return d >= 0 && d <= 30; }), color: "text-amber-600 bg-amber-50" },
-    { label: "60 days", batches: batches.filter(b => { const d = moment(b.expiry_date).diff(moment(), "days"); return d > 30 && d <= 60; }), color: "text-yellow-600 bg-yellow-50" },
-    { label: "90 days", batches: batches.filter(b => { const d = moment(b.expiry_date).diff(moment(), "days"); return d > 60 && d <= 90; }), color: "text-blue-600 bg-blue-50" },
+    { label: "Expired", batches: batches.filter(b => moment(b.expiry_date).isBefore(moment())), color: "text-danger bg-danger/10" },
+    { label: "30 days", batches: batches.filter(b => { const d = moment(b.expiry_date).diff(moment(), "days"); return d >= 0 && d <= 30; }), color: "text-warning bg-warning/10" },
+    { label: "60 days", batches: batches.filter(b => { const d = moment(b.expiry_date).diff(moment(), "days"); return d > 30 && d <= 60; }), color: "text-warning bg-warning/10" },
+    { label: "90 days", batches: batches.filter(b => { const d = moment(b.expiry_date).diff(moment(), "days"); return d > 60 && d <= 90; }), color: "text-primary bg-primary/10" },
   ];
 
   // Stock valuation
@@ -102,8 +104,8 @@ export default function Reports() {
   const otcRevenue = otcSales.reduce((s, sale) => s + (sale.grand_total || 0), 0);
   const rxRevenue = rxSales.reduce((s, sale) => s + (sale.grand_total || 0), 0);
   const otcVsRxData = [
-    { name: "OTC Sales", value: otcRevenue, count: otcSales.length, color: "#007BFF" },
-    { name: "Prescription", value: rxRevenue, count: rxSales.length, color: "#3b82f6" },
+    { name: "OTC Sales", value: otcRevenue, count: otcSales.length, color: "#F4711E" },
+    { name: "Prescription", value: rxRevenue, count: rxSales.length, color: "#F0A93A" },
   ];
 
   // OTC daily trend
@@ -147,7 +149,7 @@ export default function Reports() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Reports & Analytics" subtitle="Business intelligence at a glance">
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
@@ -160,6 +162,13 @@ export default function Reports() {
         </Select>
       </PageHeader>
 
+      <StatStrip items={[
+        { label: "Total revenue", value: `KSh ${totalRevenue.toLocaleString()}`, icon: TrendingUp, chip: "bg-success/10 text-success" },
+        { label: "Transactions", value: totalTransactions, icon: BarChart3, chip: "bg-primary/10 text-primary" },
+        { label: "Avg order value", value: `KSh ${Math.round(avgOrderValue).toLocaleString()}`, icon: TrendingUp, chip: "bg-warning/10 text-warning" },
+        { label: "Gross margin", value: `${grossMargin.toFixed(1)}%`, icon: TrendingUp, chip: "bg-success/10 text-success" },
+      ]} />
+
       <Tabs defaultValue="sales" className="space-y-5">
         <TabsList>
           <TabsTrigger value="sales">Sales</TabsTrigger>
@@ -171,42 +180,38 @@ export default function Reports() {
         </TabsList>
 
         <TabsContent value="sales" className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard icon={TrendingUp} label="Total Revenue" value={`KSh ${totalRevenue.toLocaleString()}`} iconBg="bg-emerald-50" />
-            <StatCard icon={BarChart3} label="Transactions" value={totalTransactions} iconBg="bg-blue-50" />
-            <StatCard icon={TrendingUp} label="Avg Order Value" value={`KSh ${Math.round(avgOrderValue).toLocaleString()}`} iconBg="bg-purple-50" />
-            <StatCard icon={TrendingUp} label="Gross Margin" value={`${grossMargin.toFixed(1)}%`} iconBg="bg-amber-50" />
-          </div>
-
-          <div className="bg-card rounded-xl border p-5">
+          <div className={`${CARD} p-5`}>
             <h3 className="text-sm font-semibold mb-4">Revenue Trend</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={dailyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-                <Line type="monotone" dataKey="revenue" stroke="hsl(211,100%,50%)" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+            <div className="text-muted-foreground">
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={dailyData}>
+                  <XAxis dataKey="date" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                  <Line type="monotone" dataKey="revenue" stroke="#F4711E" strokeWidth={2.5} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-card rounded-xl border p-5">
+            <div className={`${CARD} p-5`}>
               <h3 className="text-sm font-semibold mb-4">Payment Methods</h3>
               {paymentData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={250}>
-                  <PieChart>
-                    <Pie data={paymentData} cx="50%" cy="50%" innerRadius={45} outerRadius={85} paddingAngle={3} dataKey="value">
-                      {paymentData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <div className="text-muted-foreground">
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie data={paymentData} cx="50%" cy="50%" innerRadius={58} outerRadius={88} paddingAngle={3} dataKey="value" strokeWidth={0}>
+                        {paymentData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
               ) : <p className="text-center text-muted-foreground py-12 text-sm">No data</p>}
               <div className="flex flex-wrap gap-3 mt-2">
                 {paymentData.map((p, i) => (
-                  <div key={i} className="flex items-center gap-1.5 text-xs">
+                  <div key={i} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
                     <span className="capitalize">{p.name} ({p.count})</span>
                   </div>
@@ -214,39 +219,40 @@ export default function Reports() {
               </div>
             </div>
 
-            <div className="bg-card rounded-xl border p-5">
+            <div className={`${CARD} p-5`}>
               <h3 className="text-sm font-semibold mb-4">Daily Transactions</h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={dailyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="transactions" fill="#3b82f6" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="text-muted-foreground">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={dailyData} barCategoryGap="28%">
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={false} contentStyle={CHART_TOOLTIP} />
+                    <Bar dataKey="transactions" fill="#F4711E" radius={[12, 12, 12, 12]} maxBarSize={34} background={{ fill: "hsl(var(--secondary))", radius: 12 }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
         </TabsContent>
 
         <TabsContent value="inventory" className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard icon={Package} label="Total Products" value={products.length} iconBg="bg-blue-50" />
-            <StatCard icon={Package} label="Stock Value (Cost)" value={`KSh ${stockValue.toLocaleString()}`} iconBg="bg-emerald-50" />
-            <StatCard icon={Package} label="Stock Value (Retail)" value={`KSh ${retailValue.toLocaleString()}`} iconBg="bg-purple-50" />
+            <StatCard icon={Package} label="Total Products" value={products.length} iconBg="bg-primary/10" />
+            <StatCard icon={Package} label="Stock Value (Cost)" value={`KSh ${stockValue.toLocaleString()}`} iconBg="bg-success/10" />
+            <StatCard icon={Package} label="Stock Value (Retail)" value={`KSh ${retailValue.toLocaleString()}`} iconBg="bg-warning/10" />
           </div>
 
-          <div className="bg-card rounded-xl border p-5">
+          <div className={`${CARD} p-5`}>
             <h3 className="text-sm font-semibold mb-4">Low Stock Items</h3>
             <div className="space-y-2">
               {products.filter(p => p.current_stock <= (p.reorder_level || 10)).map(p => (
-                <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border">
+                <div key={p.id} className="flex items-center justify-between p-3 rounded-xl border">
                   <div>
                     <p className="font-medium text-sm">{p.name}</p>
                     <p className="text-xs text-muted-foreground">{p.sku} · Reorder at: {p.reorder_level || 10}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-amber-600">{p.current_stock} units</p>
+                    <p className="font-bold text-warning tabular-nums">{p.current_stock} units</p>
                     <p className="text-xs text-muted-foreground">Suggest order: {p.reorder_quantity || 50}</p>
                   </div>
                 </div>
@@ -261,9 +267,9 @@ export default function Reports() {
         <TabsContent value="expiry" className="space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {expiryBuckets.map((bucket, i) => (
-              <div key={i} className={`rounded-xl border p-5 ${bucket.color}`}>
+              <div key={i} className={`rounded-2xl border p-5 ${bucket.color}`}>
                 <p className="text-sm font-medium">{bucket.label}</p>
-                <p className="text-3xl font-bold mt-1">{bucket.batches.length}</p>
+                <p className="text-3xl font-bold mt-1 tabular-nums">{bucket.batches.length}</p>
                 <p className="text-xs mt-1">batches</p>
               </div>
             ))}
@@ -271,11 +277,11 @@ export default function Reports() {
 
           {expiryBuckets.map((bucket, i) => (
             bucket.batches.length > 0 && (
-              <div key={i} className="bg-card rounded-xl border p-5">
+              <div key={i} className={`${CARD} p-5`}>
                 <h3 className="text-sm font-semibold mb-3">{bucket.label} — {bucket.batches.length} batches</h3>
                 <div className="space-y-2">
                   {bucket.batches.slice(0, 10).map(b => (
-                    <div key={b.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 text-sm">
+                    <div key={b.id} className="flex items-center justify-between p-3 rounded-xl bg-secondary/60 text-sm">
                       <div>
                         <p className="font-medium">{b.product_name}</p>
                         <p className="text-xs text-muted-foreground">Batch: {b.batch_no}</p>
@@ -293,40 +299,41 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="products" className="space-y-5">
-          <div className="bg-card rounded-xl border p-5">
+          <div className={`${CARD} p-5`}>
             <h3 className="text-sm font-semibold mb-4">Top Selling Products</h3>
             {topProducts.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={topProducts} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={120} />
-                  <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-                  <Bar dataKey="revenue" fill="hsl(211,100%,50%)" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="text-muted-foreground">
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={topProducts} layout="vertical">
+                    <XAxis type="number" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} width={120} />
+                    <Tooltip cursor={false} formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                    <Bar dataKey="revenue" fill="#F4711E" radius={[12, 12, 12, 12]} maxBarSize={22} background={{ fill: "hsl(var(--secondary))", radius: 12 }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             ) : <p className="text-center text-muted-foreground py-12 text-sm">No sales data</p>}
           </div>
 
-          <div className="bg-card rounded-xl border overflow-hidden">
+          <div className={`${CARD} overflow-hidden`}>
             <div className="p-5 pb-3">
               <h3 className="text-sm font-semibold">Product Performance</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/30">
-                    <th className="text-left p-3 font-medium text-muted-foreground">Product</th>
-                    <th className="text-right p-3 font-medium text-muted-foreground">Qty Sold</th>
-                    <th className="text-right p-3 font-medium text-muted-foreground">Revenue</th>
+                  <tr className="border-b bg-secondary/60">
+                    <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
+                    <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Qty Sold</th>
+                    <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Revenue</th>
                   </tr>
                 </thead>
                 <tbody>
                   {topProducts.map((p, i) => (
-                    <tr key={i} className="border-b last:border-0">
+                    <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
                       <td className="p-3 font-medium">{p.name}</td>
-                      <td className="p-3 text-right">{p.quantity}</td>
-                      <td className="p-3 text-right font-semibold">KSh {p.revenue.toLocaleString()}</td>
+                      <td className="p-3 text-right tabular-nums">{p.quantity}</td>
+                      <td className="p-3 text-right font-semibold tabular-nums">KSh {p.revenue.toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -338,25 +345,27 @@ export default function Reports() {
         <TabsContent value="otc" className="space-y-5">
           {/* OTC vs Rx overview */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard icon={TrendingUp} label="OTC Revenue" value={`KSh ${otcRevenue.toLocaleString()}`} change={`${otcSales.length} sales`} changeType="up" iconBg="bg-emerald-50" />
-            <StatCard icon={BarChart3} label="Rx Revenue" value={`KSh ${rxRevenue.toLocaleString()}`} change={`${rxSales.length} sales`} changeType={rxSales.length > 0 ? "up" : "down"} iconBg="bg-blue-50" />
-            <StatCard icon={TrendingUp} label="OTC Share" value={totalRevenue > 0 ? `${(otcRevenue / totalRevenue * 100).toFixed(0)}%` : "0%"} iconBg="bg-amber-50" />
-            <StatCard icon={BarChart3} label="OTC Avg Order" value={`KSh ${otcSales.length > 0 ? Math.round(otcRevenue / otcSales.length).toLocaleString() : 0}`} iconBg="bg-purple-50" />
+            <StatCard icon={TrendingUp} label="OTC Revenue" value={`KSh ${otcRevenue.toLocaleString()}`} change={`${otcSales.length} sales`} changeType="up" iconBg="bg-success/10" />
+            <StatCard icon={BarChart3} label="Rx Revenue" value={`KSh ${rxRevenue.toLocaleString()}`} change={`${rxSales.length} sales`} changeType={rxSales.length > 0 ? "up" : "down"} iconBg="bg-primary/10" />
+            <StatCard icon={TrendingUp} label="OTC Share" value={totalRevenue > 0 ? `${(otcRevenue / totalRevenue * 100).toFixed(0)}%` : "0%"} iconBg="bg-warning/10" />
+            <StatCard icon={BarChart3} label="OTC Avg Order" value={`KSh ${otcSales.length > 0 ? Math.round(otcRevenue / otcSales.length).toLocaleString() : 0}`} iconBg="bg-success/10" />
           </div>
 
           {/* OTC vs Rx pie + daily trend */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="bg-card rounded-xl border p-5">
+            <div className={`${CARD} p-5`}>
               <h3 className="text-sm font-semibold mb-4">OTC vs Prescription</h3>
               {otcVsRxData.some(d => d.value > 0) ? (
-                <ResponsiveContainer width="100%" height={250}>
-                  <PieChart>
-                    <Pie data={otcVsRxData} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3} dataKey="value">
-                      {otcVsRxData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                    </Pie>
-                    <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <div className="text-muted-foreground">
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie data={otcVsRxData} cx="50%" cy="50%" innerRadius={58} outerRadius={88} paddingAngle={3} dataKey="value" strokeWidth={0}>
+                        {otcVsRxData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                      </Pie>
+                      <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
               ) : <p className="text-center text-muted-foreground py-12 text-sm">No data</p>}
               <div className="flex flex-col gap-2 mt-2">
                 {otcVsRxData.map((d, i) => (
@@ -365,80 +374,83 @@ export default function Reports() {
                       <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
                       <span>{d.name}</span>
                     </div>
-                    <span className="font-medium">{d.count} sales · KSh {d.value.toLocaleString()}</span>
+                    <span className="font-medium tabular-nums">{d.count} sales · KSh {d.value.toLocaleString()}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="lg:col-span-2 bg-card rounded-xl border p-5">
+            <div className={`lg:col-span-2 ${CARD} p-5`}>
               <h3 className="text-sm font-semibold mb-4">OTC Revenue Trend</h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={otcDailyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-                  <Line type="monotone" dataKey="revenue" stroke="#007BFF" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              <div className="text-muted-foreground">
+                <ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={otcDailyData}>
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                    <Line type="monotone" dataKey="revenue" stroke="#F4711E" strokeWidth={2.5} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
           {/* Hourly distribution + top OTC products */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-card rounded-xl border p-5">
+            <div className={`${CARD} p-5`}>
               <h3 className="text-sm font-semibold mb-4">Peak Hours (OTC)</h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={hourlyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="sales" fill="#007BFF" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="bg-card rounded-xl border p-5">
-              <h3 className="text-sm font-semibold mb-4">Top OTC Products</h3>
-              {topOtcProducts.length > 0 ? (
+              <div className="text-muted-foreground">
                 <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={topOtcProducts} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis type="number" tick={{ fontSize: 11 }} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10 }} width={110} />
-                    <Tooltip formatter={(v) => `KSh ${v.toLocaleString()}`} />
-                    <Bar dataKey="revenue" fill="#007BFF" radius={[0, 4, 4, 0]} />
+                  <BarChart data={hourlyData} barCategoryGap="28%">
+                    <XAxis dataKey="hour" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={false} contentStyle={CHART_TOOLTIP} />
+                    <Bar dataKey="sales" fill="#F4711E" radius={[12, 12, 12, 12]} maxBarSize={28} background={{ fill: "hsl(var(--secondary))", radius: 12 }} />
                   </BarChart>
                 </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className={`${CARD} p-5`}>
+              <h3 className="text-sm font-semibold mb-4">Top OTC Products</h3>
+              {topOtcProducts.length > 0 ? (
+                <div className="text-muted-foreground">
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={topOtcProducts} layout="vertical">
+                      <XAxis type="number" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                      <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} width={110} />
+                      <Tooltip cursor={false} formatter={(v) => `KSh ${v.toLocaleString()}`} contentStyle={CHART_TOOLTIP} />
+                      <Bar dataKey="revenue" fill="#F4711E" radius={[12, 12, 12, 12]} maxBarSize={22} background={{ fill: "hsl(var(--secondary))", radius: 12 }} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               ) : <p className="text-center text-muted-foreground py-12 text-sm">No OTC sales yet</p>}
             </div>
           </div>
 
           {/* OTC product table + category breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 bg-card rounded-xl border overflow-hidden">
+            <div className={`lg:col-span-2 ${CARD} overflow-hidden`}>
               <div className="p-5 pb-3"><h3 className="text-sm font-semibold">OTC Product Performance</h3></div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b bg-muted/30">
-                      <th className="text-left p-3 font-medium text-muted-foreground">Product</th>
-                      <th className="text-right p-3 font-medium text-muted-foreground">Qty Sold</th>
-                      <th className="text-right p-3 font-medium text-muted-foreground">Revenue</th>
-                      <th className="text-right p-3 font-medium text-muted-foreground">Avg Price</th>
+                    <tr className="border-b bg-secondary/60">
+                      <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
+                      <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Qty Sold</th>
+                      <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Revenue</th>
+                      <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Avg Price</th>
                     </tr>
                   </thead>
                   <tbody>
                     {topOtcProducts.length === 0 ? (
                       <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">No OTC sales data</td></tr>
                     ) : topOtcProducts.map((p, i) => (
-                      <tr key={i} className="border-b last:border-0">
+                      <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
                         <td className="p-3 font-medium">{p.name}</td>
-                        <td className="p-3 text-right">{p.quantity}</td>
-                        <td className="p-3 text-right font-semibold">KSh {p.revenue.toLocaleString()}</td>
-                        <td className="p-3 text-right text-muted-foreground">KSh {Math.round(p.revenue / p.quantity).toLocaleString()}</td>
+                        <td className="p-3 text-right tabular-nums">{p.quantity}</td>
+                        <td className="p-3 text-right font-semibold tabular-nums">KSh {p.revenue.toLocaleString()}</td>
+                        <td className="p-3 text-right text-muted-foreground tabular-nums">KSh {Math.round(p.revenue / p.quantity).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -446,17 +458,19 @@ export default function Reports() {
               </div>
             </div>
 
-            <div className="bg-card rounded-xl border p-5">
+            <div className={`${CARD} p-5`}>
               <h3 className="text-sm font-semibold mb-4">OTC Catalog by Category</h3>
               {otcCategoryData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={250}>
-                  <PieChart>
-                    <Pie data={otcCategoryData} cx="50%" cy="50%" outerRadius={80} paddingAngle={3} dataKey="value">
-                      {otcCategoryData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+                <div className="text-muted-foreground">
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie data={otcCategoryData} cx="50%" cy="50%" innerRadius={58} outerRadius={88} paddingAngle={3} dataKey="value" strokeWidth={0}>
+                        {otcCategoryData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip contentStyle={CHART_TOOLTIP} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
               ) : <p className="text-center text-muted-foreground py-12 text-sm">No OTC products</p>}
             </div>
           </div>

@@ -37,6 +37,12 @@ const Input = z.object({
   discountCode: z.string().max(64).optional(),
   loyaltyPointsRedeemed: z.number().int().nonnegative().default(0),
   notes: z.string().max(2000).optional(),
+  // Sale channel + optional walk-in contact — the foundation for patient
+  // categorization / loyalty perks for registered customers.
+  saleChannel: z.enum(["walk_in", "online"]).optional(),
+  customerContact: z
+    .object({ name: z.string().max(120).optional(), phone: z.string().max(20).optional() })
+    .optional(),
   items: z.array(SaleItem).min(1),
 });
 
@@ -174,6 +180,10 @@ export const processSale = onCall(async (req: CallableRequest) => {
     const invoiceNumber = `INV-${String(nextSeq).padStart(6, "0")}`;
     const now = Timestamp.now();
 
+    // Patient identity: prefer a registered customer, else the walk-in contact.
+    const patientName = customerSnap?.data()?.name ?? input.customerContact?.name ?? null;
+    const patientPhone = input.customerContact?.phone ?? customerSnap?.data()?.phone ?? null;
+
     // ---- WRITES ----
     for (const [batchId, qty] of batchQty) {
       const remaining = Number(batches[batchId].quantity_available ?? 0) - qty;
@@ -202,7 +212,7 @@ export const processSale = onCall(async (req: CallableRequest) => {
           quantity: qty,
           balance_after: balanceAfter,
           pharmacist_name: actor.name,
-          patient_name: customerSnap?.data()?.name ?? null,
+          patient_name: patientName,
           transaction_date: now,
           reference: invoiceNumber,
           createdAt: now,
@@ -246,7 +256,9 @@ export const processSale = onCall(async (req: CallableRequest) => {
       orgId,
       invoice_number: invoiceNumber,
       customer_id: input.customerId ?? null,
-      customer_name: customerSnap?.data()?.name ?? null,
+      customer_name: patientName,
+      customer_phone: patientPhone,
+      sale_channel: input.saleChannel ?? "walk_in",
       items: itemLines,
       subtotal,
       total_discount: totalDiscount,

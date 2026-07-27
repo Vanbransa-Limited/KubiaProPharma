@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
 import { Input } from "@/components/ui/input";
 import { ExternalLink, Search, Building2, Stethoscope, HeartPulse, Globe, Phone, Share2, MapPin } from "lucide-react";
 import ShareDocumentDialog from "@/components/shared/ShareDocumentDialog";
@@ -102,9 +103,19 @@ export default function Hospitals() {
     ),
   })).filter(group => group.items.length > 0);
 
+  const totalFacilities = HOSPITALS.reduce((s, g) => s + g.items.length, 0);
+  const chips = ["bg-primary/10 text-primary", "bg-success/10 text-success", "bg-warning/10 text-warning", "bg-primary/10 text-primary"];
+
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1200px] mx-auto">
-      <PageHeader title="Hospitals & Clinics Directory" subtitle="Quick access to major hospital and clinic websites" />
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+      <PageHeader title="Hospitals & Clinics Directory" subtitle={`${totalFacilities} hospitals, clinics and health resources`} />
+
+      <StatStrip items={HOSPITALS.map((g, i) => ({
+        label: g.category,
+        value: g.items.length,
+        icon: g.icon,
+        chip: chips[i % chips.length],
+      }))} />
 
       <div className="relative">
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -131,7 +142,7 @@ export default function Hospitals() {
               {group.items.map(h => (
                 <div
                   key={h.name}
-                  className="bg-card rounded-xl border border-border p-4 hover:shadow-md hover:border-primary/40 transition-all group"
+                  className="bg-card rounded-2xl border p-4 shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] hover:border-primary/40 transition-all group"
                 >
                   <a href={h.url} target="_blank" rel="noopener noreferrer" className="block">
                     <div className="flex items-start justify-between gap-2">
@@ -156,7 +167,7 @@ export default function Hospitals() {
                       href={`https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-700 hover:underline"
+                      className="mt-1 flex items-center gap-1 text-[11px] text-primary hover:text-primary/80 hover:underline"
                     >
                       <MapPin className="w-3 h-3" /> View on Map
                     </a>

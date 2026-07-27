@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, onIdTokenChanged, connectAuthEmulator } from 'firebase/auth';
+import { getAuth, onIdTokenChanged, onAuthStateChanged, signInWithEmailAndPassword, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
@@ -27,6 +27,22 @@ if (env.VITE_USE_EMULATORS === 'true') {
   connectStorageEmulator(storage, '127.0.0.1', 9199);
   connectFunctionsEmulator(functions, '127.0.0.1', 5001);
 }
+
+// Demo convenience: sign in as a seeded user so the login screen is skipped.
+// Double-gated on the emulator flag so it can never fire against a real project.
+export const demoLogin =
+  env.VITE_USE_EMULATORS === 'true' && env.VITE_DEMO_LOGIN
+    ? new Promise((resolve) => {
+        const unsub = onAuthStateChanged(auth, (user) => {
+          unsub();
+          if (user) return resolve();
+          const [email, password] = env.VITE_DEMO_LOGIN.split(':');
+          signInWithEmailAndPassword(auth, email, password)
+            .catch((e) => console.error('demo auto-login failed (is the emulator seeded?)', e))
+            .finally(resolve);
+        });
+      })
+    : null;
 
 // Cache the signed-in user's custom claims (orgId, role) so the adapter can scope
 // every Firestore query without an async token read on the hot path.

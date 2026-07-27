@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import { Package, Plus, Search, Edit2, Trash2, AlertTriangle, QrCode, ShieldCheck, XCircle } from "lucide-react";
+import { Package, Plus, Search, Edit2, Trash2, AlertTriangle, QrCode, ShieldCheck, XCircle, ImageIcon, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ const emptyProduct = {
   form: "", strength: "", pack_size: 1, mrp: 0, purchase_price: 0,
   selling_price: 0, tax_rate: 0, uk_vat_rate: "standard", hsn_code: "", manufacturer: "",
   is_controlled: false, uk_cd_schedule: "none", uk_legal_classification: "GSL",
-  is_prescription_required: false,
+  is_prescription_required: false, image_url: "",
   reorder_level: 10, reorder_quantity: 50, location: "", notes: "", status: "active"
 };
 
@@ -41,7 +41,27 @@ export default function Products() {
   const [showQr, setShowQr] = useState(false);
   const [qrValue, setQrValue] = useState("");
   const [qrTitle, setQrTitle] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileRef = useRef(null);
   const { toast } = useToast();
+
+  const handleImagePick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast({ title: "Choose an image file", variant: "destructive" }); return; }
+    if (file.size > 5 * 1024 * 1024) { toast({ title: "Image too large", description: "Keep it under 5 MB.", variant: "destructive" }); return; }
+    setUploadingImage(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setForm(prev => ({ ...prev, image_url: file_url }));
+      toast({ title: "Image uploaded" });
+    } catch (err) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploadingImage(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const load = async () => {
     try {
@@ -155,9 +175,16 @@ export default function Products() {
               ) : filtered.map(p => (
                 <tr key={p.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="p-3">
-                    <div>
-                      <p className="font-medium">{p.name}</p>
-                      {p.generic_name && <p className="text-xs text-muted-foreground">{p.generic_name}</p>}
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-lg bg-secondary/70 grid place-items-center overflow-hidden flex-shrink-0">
+                        {p.image_url
+                          ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
+                          : <ImageIcon className="w-4 h-4 text-muted-foreground" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{p.name}</p>
+                        {p.generic_name && <p className="text-xs text-muted-foreground truncate">{p.generic_name}</p>}
+                      </div>
                     </div>
                   </td>
                   <td className="p-3 font-mono text-xs">{p.sku}</td>
@@ -211,6 +238,29 @@ export default function Products() {
             <DialogTitle>{editProduct ? "Edit Product" : "Add Product"}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 mt-4">
+            {/* Product image — shown on the POS tile */}
+            <div className="col-span-2 flex items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl border bg-secondary/50 grid place-items-center overflow-hidden flex-shrink-0">
+                {form.image_url
+                  ? <img src={form.image_url} alt={form.name || "Product"} className="w-full h-full object-cover" />
+                  : <ImageIcon className="w-7 h-7 text-muted-foreground" />}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={uploadingImage} onClick={() => fileRef.current?.click()}>
+                    {uploadingImage ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5 mr-1.5" />}
+                    {form.image_url ? "Replace image" : "Upload image"}
+                  </Button>
+                  {form.image_url && (
+                    <button type="button" onClick={() => updateField("image_url", "")} className="text-xs font-semibold text-muted-foreground hover:text-danger inline-flex items-center gap-1">
+                      <X className="w-3 h-3" /> Remove
+                    </button>
+                  )}
+                </div>
+                <span className="text-[11px] text-muted-foreground">Shown on the POS product tile. JPG/PNG, under 5 MB.</span>
+              </div>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImagePick} />
+            </div>
             <div className="col-span-2 sm:col-span-1">
               <Label>Product Name *</Label>
               <Input value={form.name} onChange={e => updateField("name", e.target.value)} />

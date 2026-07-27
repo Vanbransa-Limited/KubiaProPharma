@@ -2,13 +2,14 @@ import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https
 import { z } from "zod";
 import { db, adminAuth, FieldValue } from "../lib/firebase";
 import { requireActor, requireRole } from "../lib/auth";
+import { requireOrgOwner } from "../lib/orgs";
 
 const Input = z.object({ targetUid: z.string().min(1) });
 
 /**
- * Admin removes a staff member from their org: revokes access (clears custom
- * claims) and marks their records inactive. Guards against removing yourself or
- * the last remaining admin.
+ * Remove a staff member from the org: revokes access (clears custom claims) and
+ * marks their records inactive. Owner-only, and you can't remove yourself or the
+ * last remaining admin.
  */
 export const removeStaff = onCall(async (req: CallableRequest) => {
   const actor = requireActor(req);
@@ -18,6 +19,7 @@ export const removeStaff = onCall(async (req: CallableRequest) => {
   if (targetUid === actor.uid) {
     throw new HttpsError("failed-precondition", "You cannot remove your own access.");
   }
+  await requireOrgOwner(actor.orgId, actor.uid);
 
   const target = await adminAuth.getUser(targetUid).catch(() => null);
   if (!target) throw new HttpsError("not-found", "That user does not exist.");

@@ -5,16 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import StatStrip from "@/components/shared/StatStrip";
 import { Upload, Camera, Search, Loader2, FileText, CheckCircle2, Clock, XCircle, Link2, Trash2, Eye, X } from "lucide-react";
 
 const STATUS_CONFIG = {
-  pending: { label: "Pending", icon: Clock, className: "bg-amber-100 text-amber-700" },
-  verified: { label: "Verified", icon: CheckCircle2, className: "bg-blue-100 text-blue-700" },
-  fulfilled: { label: "Fulfilled", icon: CheckCircle2, className: "bg-green-100 text-green-700" },
-  rejected: { label: "Rejected", icon: XCircle, className: "bg-red-100 text-red-700" },
+  pending: { label: "Pending", icon: Clock, className: "bg-warning/10 text-warning" },
+  verified: { label: "Verified", icon: CheckCircle2, className: "bg-primary/10 text-primary" },
+  fulfilled: { label: "Fulfilled", icon: CheckCircle2, className: "bg-success/10 text-success" },
+  rejected: { label: "Rejected", icon: XCircle, className: "bg-danger/10 text-danger" },
 };
 
 const STATUS_FILTERS = [
@@ -171,30 +171,19 @@ export default function Prescriptions() {
     : sales.slice(0, 5);
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1200px] mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
       <PageHeader title="Prescription Management" subtitle="Upload, scan, track, and link prescriptions to customer sales">
         <Button onClick={() => setShowUpload(true)} className="gap-2">
           <Upload className="w-4 h-4" /> New Prescription
         </Button>
       </PageHeader>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {["pending", "verified", "fulfilled", "rejected"].map(status => {
-          const count = prescriptions.filter(p => p.status === status).length;
-          const cfg = STATUS_CONFIG[status];
-          const Icon = cfg.icon;
-          return (
-            <div key={status} className="bg-card rounded-xl border border-border p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">{cfg.label}</span>
-                <Icon className="w-4 h-4 text-muted-foreground" />
-              </div>
-              <p className="text-2xl font-bold mt-1">{count}</p>
-            </div>
-          );
-        })}
-      </div>
+      <StatStrip items={[
+        { label: "Total prescriptions", value: prescriptions.length, icon: FileText, chip: "bg-primary/10 text-primary" },
+        { label: "Pending", value: prescriptions.filter(p => p.status === "pending").length, icon: Clock, chip: "bg-warning/10 text-warning" },
+        { label: "Fulfilled", value: prescriptions.filter(p => p.status === "fulfilled").length, icon: CheckCircle2, chip: "bg-success/10 text-success" },
+        { label: "Rejected", value: prescriptions.filter(p => p.status === "rejected").length, icon: XCircle, chip: "bg-danger/10 text-danger" },
+      ]} />
 
       {/* Filters + search */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
@@ -241,9 +230,9 @@ export default function Prescriptions() {
               <div
                 key={rx.id}
                 onClick={() => setDetailRx(rx)}
-                className="bg-card rounded-xl border border-border overflow-hidden cursor-pointer hover:shadow-md hover:border-primary/40 transition-all group"
+                className="bg-card rounded-2xl border overflow-hidden cursor-pointer shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] hover:border-primary/40 transition-all group"
               >
-                <div className="relative h-40 bg-muted">
+                <div className="relative h-40 bg-secondary">
                   {rx.image_url ? (
                     <img src={rx.image_url} alt="Prescription" className="w-full h-full object-cover" />
                   ) : (
@@ -367,14 +356,14 @@ export default function Prescriptions() {
               <DialogHeader>
                 <DialogTitle className="flex items-center justify-between">
                   <span>Prescription Details</span>
-                  <button onClick={() => handleDelete(detailRx)} className="text-destructive hover:bg-destructive/10 p-1.5 rounded-lg">
+                  <button onClick={() => handleDelete(detailRx)} className="text-muted-foreground hover:bg-danger/10 hover:text-danger p-1.5 rounded-lg transition-colors">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </DialogTitle>
               </DialogHeader>
               <div className="grid sm:grid-cols-2 gap-4 mt-2">
                 {/* Image */}
-                <div className="rounded-lg border border-border overflow-hidden bg-muted">
+                <div className="rounded-lg border overflow-hidden bg-secondary">
                   {detailRx.image_url && <img src={detailRx.image_url} alt="Prescription" className="w-full h-72 object-cover" />}
                 </div>
                 {/* Details */}
@@ -428,11 +417,11 @@ export default function Prescriptions() {
               <div className="mt-3 border-t pt-3">
                 <p className="text-[10px] uppercase text-muted-foreground font-medium mb-2">Linked Sale</p>
                 {detailRx.sale_id ? (
-                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-green-50 border border-green-200">
-                    <Link2 className="w-4 h-4 text-green-600" />
+                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-success/10 border border-success/20">
+                    <Link2 className="w-4 h-4 text-success" />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-green-800">Invoice {detailRx.invoice_number}</p>
-                      <p className="text-[10px] text-green-600">Prescription fulfilled & linked to sale</p>
+                      <p className="text-sm font-medium text-success">Invoice {detailRx.invoice_number}</p>
+                      <p className="text-[10px] text-success">Prescription fulfilled & linked to sale</p>
                     </div>
                   </div>
                 ) : (
