@@ -50,24 +50,32 @@ Verified against the live project on 2026-07-27. Firestore is deployed; everythi
 on console/billing actions that cannot be done from the CLI.
 
 **Done**
+- Project is on **Blaze**.
 - Firestore database created; `firestore.rules` released; `firestore.indexes.json` deployed.
+- Cloud Functions, Cloud Build, Artifact Registry and Extensions APIs enabled (a `--only functions`
+  run enables them, then aborts at the secret check before uploading anything — a safe dry run).
 
-**Blocked — in this order (each gates the next)**
-1. **Upgrade to Blaze.** Probe: `firebase functions:list` fails, so the Functions API is unavailable.
-   Functions v2 *and* Secret Manager both require Blaze, so nothing below can proceed first.
-2. **Initialize Auth** + enable Email/Password. Probe: `firebase auth:export` returns
-   `CONFIGURATION_NOT_FOUND` — Auth has never been set up, so no one can sign in.
-3. **Set up Storage** (console "Get Started", pick a location). `firebase deploy --only storage`
-   fails until then; product images and uploads depend on it.
-4. **Set the four secrets** (needs Blaze). Run interactively so values never land in a shell history
-   or a transcript:
+**Blocked**
+1. **Set the four secrets.** Run interactively so values never land in shell history or a transcript:
    ```
    firebase functions:secrets:set PAYSTACK_SECRET_KEY --project kubiapropharma-2026
    firebase functions:secrets:set RESEND_API_KEY      --project kubiapropharma-2026
    firebase functions:secrets:set ANTHROPIC_API_KEY   --project kubiapropharma-2026
    firebase functions:secrets:set GEMINI_API_KEY      --project kubiapropharma-2026
    ```
-5. **Deploy** `firebase deploy --only functions,storage,hosting`.
+2. **Initialize Auth** + enable Email/Password. Probe: `firebase auth:export` returns
+   `CONFIGURATION_NOT_FOUND` — Auth has never been set up, so no one can sign in.
+3. **Set up Storage** (console "Get Started", pick a location). `firebase deploy --only storage`
+   fails until then; product images and uploads depend on it.
+4. **Deploy** `firebase deploy --only functions,storage,hosting`.
+
+**Deadline:** functions run on **Node 20, decommissioned 2026-10-30** — after that, deploys are
+refused. `backend/functions/package.json` pins `"node": "20"`. Cheapest fix is bumping to 22 before
+the first production deploy, while there is no live traffic to regress. Note the CLI also flags
+`firebase-functions@6` as outdated, but that upgrade carries breaking changes — treat it separately.
+
+**Diagnosing a `functions:list` 403:** it means the API is disabled (`SERVICE_DISABLED`), *not* that
+billing is off. Check `testIamPermissions` in `--debug` output before concluding anything about the plan.
 
 **Frontend production env.** `frontend/.env.production` holds the real web config and is gitignored,
 so it exists only on the machine that created it — recreate it elsewhere with
