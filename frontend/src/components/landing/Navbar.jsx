@@ -25,7 +25,7 @@ export default function Navbar({ onOpenLiveDemo }) {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+      className={`fixed top-[36px] inset-x-0 z-50 transition-all duration-300 ${
         scrolled
           ? "bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-md shadow-slate-950/5 py-3"
           : "bg-white/60 backdrop-blur-md py-4 border-b border-slate-200/40"
