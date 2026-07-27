@@ -39,26 +39,21 @@ export default function ControlledDrugs() {
   const create = async () => {
     try {
       const product = products.find(p => p.id === form.product_id);
-      // Calculate running balance
-      const productLogs = logs.filter(l => l.product_id === form.product_id);
-      const currentBalance = productLogs.reduce((s, l) => {
-        const q = l.quantity || 0;
-        if (l.transaction_type === "received" || l.transaction_type === "returned") return s + q;
-        if (l.transaction_type === "dispensed" || l.transaction_type === "destroyed") return s - q;
-        return s; // adjusted — manual entry
-      }, 0);
-      
       const qty = parseInt(form.quantity);
-      const isAdd = form.transaction_type === "received" || form.transaction_type === "returned";
-      const balanceAfter = isAdd ? currentBalance + qty : currentBalance - qty;
-
-      await base44.entities.ControlledDrugLog.create({
-        ...form,
+      // The register is an immutable, append-only audit trail — manual entries go
+      // through the server callable (direct client writes are denied by rules).
+      await base44.functions.invoke("logControlledDrug", {
+        product_id: form.product_id || undefined,
         product_name: product?.name || form.product_name,
-        cd_schedule: product?.uk_cd_schedule && product.uk_cd_schedule !== "none" ? product.uk_cd_schedule : form.cd_schedule,
+        batch_no: form.batch_no || undefined,
+        cd_schedule: (product?.uk_cd_schedule && product.uk_cd_schedule !== "none" ? product.uk_cd_schedule : form.cd_schedule) || undefined,
+        transaction_type: form.transaction_type,
         quantity: qty,
-        balance_after: balanceAfter,
+        patient_name: form.patient_name || undefined,
+        prescriber_name: form.prescriber_name || undefined,
+        reference: form.reference || undefined,
         transaction_date: new Date(form.transaction_date).toISOString(),
+        notes: form.notes || undefined,
       });
       toast({ title: "Transaction logged" });
       setShowAdd(false);
@@ -67,10 +62,14 @@ export default function ControlledDrugs() {
     } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
   };
 
-  const remove = async (id) => {
-    await base44.entities.ControlledDrugLog.delete(id);
-    setLogs(logs.filter(l => l.id !== id));
-    toast({ title: "Entry deleted" });
+  // The controlled-drug register is a legal, append-only record — entries cannot
+  // be deleted. Corrections are made by adding an "adjustment" entry.
+  const remove = () => {
+    toast({
+      title: "Register entries are permanent",
+      description: "Controlled-drug records can't be deleted. Add an adjustment entry to correct a mistake.",
+      variant: "destructive",
+    });
   };
 
   const filtered = filter === "all" ? logs : logs.filter(l => l.product_id === filter);

@@ -20,10 +20,12 @@ async function main() {
   });
   await auth.setCustomUserClaims(UID, { orgId: ORG, role: "admin" });
 
-  // Worker accounts in the same org, for testing the role-based UI.
+  // Staff accounts in the same org, for testing the role-based UI. One per
+  // tenant role below admin (see frontend/src/lib/roles.js).
   const STAFF = [
     { uid: "cashier-uid", email: "cashier@test.dev", role: "cashier", full_name: "Casey Cashier" },
     { uid: "pharmacist-uid", email: "pharmacist@test.dev", role: "pharmacist", full_name: "Pat Pharmacist" },
+    { uid: "manager-uid", email: "manager@test.dev", role: "manager", full_name: "Morgan Manager" },
   ];
   for (const s of STAFF) {
     await auth.createUser({ uid: s.uid, email: s.email, password: "password123" }).catch((e) => {
@@ -49,7 +51,13 @@ async function main() {
   });
 
   await db.doc(`organizations/${ORG}`).set({ name: "Test Pharmacy", reportEmail: "owner@test.dev", owner_uid: UID });
-  await db.doc(`users/${UID}`).set({ orgId: ORG, role: "admin", email: "admin@test.dev" });
+  await db.doc(`users/${UID}`).set({ orgId: ORG, role: "admin", email: "admin@test.dev", full_name: "Alex Admin", status: "active" });
+  // Owner membership — mirrors what bootstrapOrganization writes for a real signup,
+  // so the admin shows up in their own org's staff list.
+  await db.doc(`organizations/${ORG}/memberships/${UID}`).set({
+    orgId: ORG, uid: UID, role: "admin", role_key: "org_admin", is_owner: true,
+    permissions: ["*"], status: "active", email: "admin@test.dev", full_name: "Alex Admin",
+  });
   await db.doc(`organizations/${SUPER_ORG}`).set({
     name: "Kubia Platform",
     slug: "kubia-platform",

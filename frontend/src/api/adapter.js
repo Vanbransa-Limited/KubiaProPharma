@@ -20,7 +20,7 @@ const COLLECTIONS = {
   PurchaseOrder: 'purchaseOrders', Supplier: 'suppliers', SupplierPayment: 'supplierPayments',
   Discount: 'discounts', Expense: 'expenses', Shift: 'shifts', Alert: 'alerts',
   AuditLog: 'auditLogs', Subscription: 'subscriptions', User: 'users',
-  Organization: 'organizations',
+  Organization: 'organizations', FinanceEntry: 'financeEntries',
 };
 
 // Old Base44 function name -> new Cloud Function callable.

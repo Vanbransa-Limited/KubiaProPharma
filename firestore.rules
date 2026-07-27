@@ -41,6 +41,8 @@ service cloud.firestore {
     // AI audit trail + per-org usage counters — server-written only.
     match /aiLogs/{id}             { allow read: if isAdmin() && sameOrg(); allow write: if false; }
     match /aiUsage/{orgId}         { allow read: if isAdmin() && orgId == userOrg(); allow write: if false; }
+    // Unified finance ledger — written only by triggers; readable by owner/manager tier.
+    match /financeEntries/{id}     { allow read: if isManager() && sameOrg(); allow write: if false; }
     match /counters/{id}           { allow read, write: if false; }
     // POS STK payments: written by initiatePosPayment + the Paystack webhook;
     // the till subscribes to watch for the paid confirmation.

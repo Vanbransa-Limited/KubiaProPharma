@@ -49,6 +49,7 @@ const Shifts = lazy(() => import('@/pages/Shifts'));
 const TaxReport = lazy(() => import('@/pages/TaxReport'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const Staff = lazy(() => import('@/pages/Staff'));
+const Finance = lazy(() => import('@/pages/Finance'));
 const DemandForecasting = lazy(() => import('@/pages/DemandForecasting'));
 const FileToPDF = lazy(() => import('@/pages/FileToPDF'));
 const Pricing = lazy(() => import('@/pages/Pricing'));
@@ -156,6 +157,7 @@ const AuthenticatedApp = () => {
             <Route path="/file-to-pdf" element={<TenantOnly><FileToPDF /></TenantOnly>} />
             <Route path="/billing" element={<TenantOnly><Billing /></TenantOnly>} />
             <Route path="/revenue-dashboard" element={<TenantOnly><RevenueDashboard /></TenantOnly>} />
+            <Route path="/finance" element={<TenantOnly><Finance /></TenantOnly>} />
           </Route>
           <Route path="/pos" element={<TenantOnly><POS /></TenantOnly>} />
           {/* OTC Sales merged into the single POS register. */}

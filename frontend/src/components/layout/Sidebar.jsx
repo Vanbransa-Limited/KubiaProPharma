@@ -48,6 +48,7 @@ const NAV_GROUPS = [
     { label: "Supplier Payments", icon: CreditCard, path: "/supplier-payments" },
   ] },
   { key: "Finance", icon: BarChart3, items: [
+    { label: "Finance", icon: Wallet, path: "/finance" },
     { label: "Sales", icon: FileText, path: "/sales" },
     { label: "Discounts", icon: Tag, path: "/discounts" },
     { label: "Expenses", icon: Wallet, path: "/expenses" },

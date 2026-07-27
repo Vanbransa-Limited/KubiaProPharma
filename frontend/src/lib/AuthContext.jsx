@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '@/api/firebase';
+import { auth, demoLogin } from '@/api/firebase';
 import { base44 } from '@/api/base44Client';
 
 const AuthContext = createContext();
@@ -19,6 +19,12 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(true);
       setAuthError(null);
       if (!fbUser) {
+        // Demo auto-login is in flight: stay on the spinner rather than flashing
+        // the landing page. Success re-fires this listener with the signed-in user.
+        if (demoLogin) {
+          await demoLogin;
+          if (auth.currentUser) return;
+        }
         setUser(null);
         setIsAuthenticated(false);
         setIsLoadingAuth(false);

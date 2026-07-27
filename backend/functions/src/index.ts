@@ -20,6 +20,7 @@ export { invokeLLM } from "./callable/invokeLLM";
 export { shareDocument } from "./callable/shareDocument";
 export { initializeSubscriptionPayment, verifyPayment } from "./callable/subscriptionPayments";
 export { initiatePosPayment } from "./callable/posPayments";
+export { logControlledDrug } from "./callable/logControlledDrug";
 export { runAutoReorderNow, runLowStockScanNow } from "./callable/runJobs";
 
 // ---- HTTP (external webhook) ----
@@ -37,3 +38,9 @@ export {
 
 // ---- Firestore triggers ----
 export { onPurchaseOrderSent } from "./triggers/onPurchaseOrderSent";
+export {
+  ledgerOnSale,
+  ledgerOnReturn,
+  ledgerOnExpense,
+  ledgerOnSupplierPayment,
+} from "./triggers/financeLedger";

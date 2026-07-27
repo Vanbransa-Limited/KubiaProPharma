@@ -1,0 +1,194 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import {
+  Wallet, TrendingUp, TrendingDown, Scale, Receipt, ArrowDownRight, ArrowUpRight, Landmark,
+} from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import PageHeader from "@/components/shared/PageHeader";
+import StatStrip from "@/components/shared/StatStrip";
+import Pill from "@/components/shared/Pill";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import moment from "moment";
+
+const CARD = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
+const COLORS = ["#F4711E", "#F0A93A", "#D3560C", "#3F8F62", "#9A5B2E", "#E8574A"];
+// Ledger amounts are integer cents — format to KES at the edge.
+const kes = (cents) => `KSh ${Math.round((cents || 0) / 100).toLocaleString()}`;
+
+const TYPE_META = {
+  sale: { label: "Sale", tone: "success" },
+  sale_return: { label: "Refund", tone: "danger" },
+  expense: { label: "Expense", tone: "warning" },
+  supplier_payment: { label: "Supplier", tone: "primary" },
+};
+
+export default function Finance() {
+  const [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState("month"); // month | 90d | all
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const data = await base44.entities.FinanceEntry.list("-occurredAt", 1000);
+        setEntries(data || []);
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
+    };
+    load();
+  }, []);
+
+  const when = (e) => e.occurredAt || e.created_date;
+  const inRange = useMemo(() => {
+    if (range === "all") return entries;
+    const cutoff = range === "month" ? moment().startOf("month") : moment().subtract(90, "days");
+    return entries.filter((e) => moment(when(e)).isSameOrAfter(cutoff));
+  }, [entries, range]);
+
+  const sums = useMemo(() => {
+    let moneyIn = 0, moneyOut = 0, vat = 0;
+    for (const e of inRange) {
+      if (e.direction === "in") { moneyIn += e.amount || 0; vat += e.vat || 0; }
+      else moneyOut += e.amount || 0;
+    }
+    return { moneyIn, moneyOut, net: moneyIn - moneyOut, vat };
+  }, [inRange]);
+
+  // Money-out by category (cents).
+  const byCategory = useMemo(() => {
+    const map = {};
+    for (const e of inRange) {
+      if (e.direction !== "out") continue;
+      const k = e.category || "other";
+      map[k] = (map[k] || 0) + (e.amount || 0);
+    }
+    return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 6);
+  }, [inRange]);
+
+  // In vs Out over the last 6 months.
+  const trend = useMemo(() => Array.from({ length: 6 }, (_, i) => {
+    const m = moment().subtract(5 - i, "months");
+    const rows = entries.filter((e) => moment(when(e)).isSame(m, "month"));
+    return {
+      name: m.format("MMM"),
+      in: Math.round(rows.filter((e) => e.direction === "in").reduce((s, e) => s + (e.amount || 0), 0) / 100),
+      out: Math.round(rows.filter((e) => e.direction === "out").reduce((s, e) => s + (e.amount || 0), 0) / 100),
+    };
+  }), [entries]);
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-[60vh]"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
+  }
+
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+      <PageHeader title="Finance" subtitle="Cash position, income & expenses, VAT — one ledger across every money movement.">
+        <Select value={range} onValueChange={setRange}>
+          <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="month">This month</SelectItem>
+            <SelectItem value="90d">Last 90 days</SelectItem>
+            <SelectItem value="all">All time</SelectItem>
+          </SelectContent>
+        </Select>
+      </PageHeader>
+
+      <StatStrip items={[
+        { label: "Money in", value: kes(sums.moneyIn), icon: TrendingUp, chip: "bg-success/10 text-success" },
+        { label: "Money out", value: kes(sums.moneyOut), icon: TrendingDown, chip: "bg-danger/10 text-danger" },
+        { label: "Net", value: kes(sums.net), icon: Scale, chip: sums.net >= 0 ? "bg-success/10 text-success" : "bg-danger/10 text-danger" },
+        { label: "VAT collected", value: kes(sums.vat), icon: Landmark, chip: "bg-primary/10 text-primary" },
+      ]} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* In vs Out trend */}
+        <div className={`${CARD} p-6 lg:col-span-2`}>
+          <h3 className="text-base font-bold mb-3">Income vs Expenses</h3>
+          <div className="text-muted-foreground">
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={trend} barGap={4}>
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} width={48} tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : v)} />
+                <Tooltip cursor={false} formatter={(v, n) => [`KSh ${v.toLocaleString()}`, n === "in" ? "In" : "Out"]}
+                  contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontSize: 12, fontWeight: 700 }} />
+                <Bar dataKey="in" radius={[8, 8, 8, 8]} maxBarSize={20} fill="#3F8F62" />
+                <Bar dataKey="out" radius={[8, 8, 8, 8]} maxBarSize={20} fill="#F4711E" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Money out by category */}
+        <div className={`${CARD} p-6`}>
+          <h3 className="text-base font-bold mb-3">Spending by Category</h3>
+          {byCategory.length ? (
+            <div className="space-y-2.5">
+              {byCategory.map((c, i) => {
+                const pct = sums.moneyOut ? Math.round((c.value / sums.moneyOut) * 100) : 0;
+                return (
+                  <div key={c.name}>
+                    <div className="flex items-center justify-between text-sm mb-1">
+                      <span className="font-medium capitalize truncate">{c.name}</span>
+                      <span className="font-bold tabular-nums">{kes(c.value)}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: COLORS[i % COLORS.length] }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : <div className="flex items-center justify-center h-[220px] text-muted-foreground text-sm">No spending in range</div>}
+        </div>
+      </div>
+
+      {/* Ledger */}
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="flex items-center gap-2 p-5 pb-3">
+          <Receipt className="w-4 h-4 text-primary" />
+          <h3 className="text-base font-bold">Ledger</h3>
+          <span className="text-xs text-muted-foreground">— every money movement, auto-posted</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-secondary/60 text-[10.5px] uppercase tracking-wider text-muted-foreground font-bold">
+                <th className="text-left px-5 py-2">Type</th>
+                <th className="text-left px-5 py-2">Description</th>
+                <th className="text-left px-5 py-2">Category</th>
+                <th className="text-right px-5 py-2">Amount</th>
+                <th className="text-right px-5 py-2">When</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inRange.length === 0 ? (
+                <tr><td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">No entries yet — sales, expenses and payments post here automatically.</td></tr>
+              ) : inRange.slice(0, 40).map((e) => {
+                const meta = TYPE_META[e.type] || { label: e.type, tone: "muted" };
+                const out = e.direction === "out";
+                return (
+                  <tr key={e.id} className="border-t hover:bg-background">
+                    <td className="px-5 py-2.5"><Pill tone={meta.tone}>{meta.label}</Pill></td>
+                    <td className="px-5 py-2.5 font-medium">{e.description}</td>
+                    <td className="px-5 py-2.5 capitalize text-muted-foreground">{e.category}</td>
+                    <td className={`px-5 py-2.5 text-right font-bold tabular-nums ${out ? "text-danger" : "text-success"}`}>
+                      <span className="inline-flex items-center gap-1 justify-end">
+                        {out ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+                        {out ? "-" : "+"}{kes(e.amount)}
+                      </span>
+                    </td>
+                    <td className="px-5 py-2.5 text-right text-muted-foreground text-xs whitespace-nowrap">{moment(when(e)).format("DD MMM, HH:mm")}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+        <Wallet className="w-3.5 h-3.5 text-primary" /> The ledger is written server-side from every sale, refund, expense and supplier payment — the single source Reports and the AI assistant read from.
+      </p>
+    </div>
+  );
+}
