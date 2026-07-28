@@ -69,10 +69,11 @@ on console/billing actions that cannot be done from the CLI.
    fails until then; product images and uploads depend on it.
 4. **Deploy** `firebase deploy --only functions,storage,hosting`.
 
-**Deadline:** functions run on **Node 20, decommissioned 2026-10-30** — after that, deploys are
-refused. `backend/functions/package.json` pins `"node": "20"`. Cheapest fix is bumping to 22 before
-the first production deploy, while there is no live traffic to regress. Note the CLI also flags
-`firebase-functions@6` as outdated, but that upgrade carries breaking changes — treat it separately.
+**Runtime:** bumped to **Node 22** (`engines.node` in `backend/functions/package.json`) ahead of the
+first production deploy, so the 2026-10-30 Node 20 decommission is not inherited. `tsc` clean and the
+CLI no longer emits the deprecation warning. `tsconfig` target stays at `es2021` — nothing needed it
+raised. Still outstanding: the CLI flags `firebase-functions@6` as outdated, but that upgrade carries
+breaking changes, so treat it as its own piece of work rather than folding it into a go-live.
 
 **Diagnosing a `functions:list` 403:** it means the API is disabled (`SERVICE_DISABLED`), *not* that
 billing is off. Check `testIamPermissions` in `--debug` output before concluding anything about the plan.

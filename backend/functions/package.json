@@ -3,7 +3,7 @@
   "private": true,
   "description": "Firebase Cloud Functions backend for KubiaProPharma (migrated off Base44)",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "lib/index.js",
   "scripts": {
