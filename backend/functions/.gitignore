@@ -1,5 +1,7 @@
 node_modules/
-lib/
+# Anchored: an unanchored `lib/` also matched src/lib/, silently excluding the
+# entire backend source library from the repo.
+/lib/
 *.log
 .env
 .env.*
