@@ -1,7 +1,7 @@
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { requireActor } from "../lib/auth";
-import { ANTHROPIC_API_KEY, GEMINI_API_KEY } from "../lib/secrets";
+import { GEMINI_API_KEY } from "../lib/secrets";
 import { enforceAiRateLimit, recordAiUsage } from "../lib/aiUsage";
 
 const ImageInput = z.object({
@@ -33,8 +33,11 @@ interface Resolved { mediaType: string; base64: string }
  * provider keys off the client, enforces a per-org daily cap, and writes an
  * audit-log entry for every call. Any signed-in org member may call it.
  */
+// Gemini only: ANTHROPIC_API_KEY has no Secret Manager entry, and a declared-but-
+// missing secret fails the whole deploy. To re-enable Anthropic, create the secret
+// (`firebase functions:secrets:set ANTHROPIC_API_KEY`) and add it back to this list.
 export const invokeLLM = onCall(
-  { secrets: [ANTHROPIC_API_KEY, GEMINI_API_KEY] },
+  { secrets: [GEMINI_API_KEY] },
   async (req: CallableRequest) => {
     const actor = requireActor(req);
     const input = parse(req.data);
