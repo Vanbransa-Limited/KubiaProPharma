@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import {
   AlertTriangle,
   ArrowRight,
@@ -129,8 +129,8 @@ export default function PlatformOverview() {
     const load = async () => {
       try {
         const [overviewRes, orgsRes] = await Promise.all([
-          base44.functions.invoke("getPlatformOverview"),
-          base44.functions.invoke("listPlatformOrganizations"),
+          db.functions.invoke("getPlatformOverview"),
+          db.functions.invoke("listPlatformOrganizations"),
         ]);
         setOverview(overviewRes);
         setOrganizations(orgsRes.organizations || []);

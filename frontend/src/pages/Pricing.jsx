@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Check, Loader2, Users, Sparkles, Building2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -93,7 +93,7 @@ export default function Pricing() {
 
   const loadSubscription = async () => {
     try {
-      const subs = await base44.entities.Subscription.list("-created_date", 1);
+      const subs = await db.entities.Subscription.list("-created_date", 1);
       if (subs.length > 0) setActiveSubscription(subs[0]);
     } catch (e) {
       // No subscription found
@@ -112,7 +112,7 @@ export default function Pricing() {
 
     setLoading(planId);
     try {
-      const response = await base44.functions.invoke("initializeSubscriptionPayment", { plan_id: planId, billing_cycle: billingCycle });
+      const response = await db.functions.invoke("initializeSubscriptionPayment", { plan_id: planId, billing_cycle: billingCycle });
       if (response.authorization_url) {
         window.location.href = response.authorization_url;
       } else {

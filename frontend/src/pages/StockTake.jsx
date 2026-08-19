@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { ClipboardCheck, Search, Save, CheckCircle2, AlertTriangle, Package, RefreshCw, FileBarChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ export default function StockTake() {
 
   const load = async () => {
     try {
-      const p = await base44.entities.Product.list("-name", 500);
+      const p = await db.entities.Product.list("-name", 500);
       setProducts(p);
     } catch (e) {
       console.error(e);
@@ -93,7 +93,7 @@ export default function StockTake() {
 
     setSaving(true);
     try {
-      const user = await base44.auth.me();
+      const user = await db.auth.me();
       const userName = user?.full_name || user?.email || "System";
 
       const auditEntries = discrepancies.map(p => {
@@ -111,7 +111,7 @@ export default function StockTake() {
         };
       });
 
-      const createdLogs = await base44.entities.AuditLog.bulkCreate(auditEntries);
+      const createdLogs = await db.entities.AuditLog.bulkCreate(auditEntries);
       setLastAuditLogs(createdLogs);
 
       // Update product stock to match counted quantities
@@ -119,7 +119,7 @@ export default function StockTake() {
         id: p.id,
         current_stock: Number(counts[p.id]),
       }));
-      await base44.entities.Product.bulkUpdate(updates);
+      await db.entities.Product.bulkUpdate(updates);
 
       // Refresh products locally
       setProducts(prev => prev.map(p =>

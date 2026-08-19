@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { History, User, FileText } from "lucide-react";
 import moment from "moment";
@@ -11,7 +11,7 @@ export default function InventoryAuditLog({ refreshKey }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await base44.entities.AuditLog.filter(
+        const data = await db.entities.AuditLog.filter(
           { action: "stock_adjustment", entity_type: "Batch" },
           "-created_date",
           100

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Sparkles, TrendingUp, AlertTriangle, Package, DollarSign, Lightbulb, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
@@ -97,7 +97,7 @@ Predict trends for the next 30 days based on current data patterns.
 
 Be specific, data-driven, and practical. Use numbers from the data to support your points. Keep it concise but insightful.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await db.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: null,
       });

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { useAuth } from "@/lib/AuthContext";
 import { canAccess } from "@/lib/roles";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -73,7 +73,7 @@ export default function WorkerDock() {
             Switch user
           </button>
           <button
-            onClick={() => base44.auth.logout("/login")}
+            onClick={() => db.auth.logout("/login")}
             className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
           >
             <LogOut className="w-4 h-4 flex-shrink-0" />

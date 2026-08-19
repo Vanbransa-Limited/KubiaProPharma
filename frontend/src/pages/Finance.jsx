@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import {
   Wallet, TrendingUp, TrendingDown, Scale, Receipt, ArrowDownRight, ArrowUpRight, Landmark,
 } from "lucide-react";
@@ -30,7 +30,7 @@ export default function Finance() {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await base44.entities.FinanceEntry.list("-occurredAt", 1000);
+        const data = await db.entities.FinanceEntry.list("-occurredAt", 1000);
         setEntries(data || []);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }

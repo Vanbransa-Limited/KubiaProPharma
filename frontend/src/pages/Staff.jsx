@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { useAuth } from "@/lib/AuthContext";
 import { Users, UserPlus, Loader2, Trash2, Copy, ShieldCheck, Camera, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -64,8 +64,8 @@ export default function Staff() {
     setLoading(true);
     try {
       const [list, org] = await Promise.all([
-        base44.entities.User.list(),
-        user?.orgId ? base44.entities.Organization.get(user.orgId).catch(() => null) : Promise.resolve(null),
+        db.entities.User.list(),
+        user?.orgId ? db.entities.Organization.get(user.orgId).catch(() => null) : Promise.resolve(null),
       ]);
       setMembers((list || []).filter((m) => m.status !== "removed"));
       setOrgOwnerUid(org?.owner_uid || null);
@@ -87,10 +87,10 @@ export default function Staff() {
       // Upload the profile photo first (org-scoped Storage), then invite.
       let photoUrl;
       if (photoFile) {
-        const up = await base44.integrations.Core.UploadFile({ file: photoFile });
+        const up = await db.integrations.Core.UploadFile({ file: photoFile });
         photoUrl = up.file_url;
       }
-      const res = await base44.functions.invoke("inviteStaff", {
+      const res = await db.functions.invoke("inviteStaff", {
         email: email.trim(),
         role,
         fullName: fullName.trim() || undefined,
@@ -119,7 +119,7 @@ export default function Staff() {
     if (nextRole === member.role) return;
     setBusyUid(member.id);
     try {
-      await base44.functions.invoke("setUserRole", { targetUid: member.id, role: nextRole });
+      await db.functions.invoke("setUserRole", { targetUid: member.id, role: nextRole });
       toast({ title: "Role updated", description: `${member.email} → ${roleLabel(nextRole)}` });
       await load();
     } catch (err) {
@@ -132,7 +132,7 @@ export default function Staff() {
   const removeMember = async (member) => {
     setBusyUid(member.id);
     try {
-      await base44.functions.invoke("removeStaff", { targetUid: member.id });
+      await db.functions.invoke("removeStaff", { targetUid: member.id });
       toast({ title: "Access removed", description: member.email });
       await load();
     } catch (err) {

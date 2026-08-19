@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Upload, Camera, FileText, X, Trash2, Loader2, CheckCircle2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await db.integrations.Core.UploadFile({ file });
       setPreviewImage(file_url);
     } catch (e) {
       toast({ title: "Upload failed", description: e.message, variant: "destructive" });
@@ -42,7 +42,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
   const handleCameraCapture = async (file) => {
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await db.integrations.Core.UploadFile({ file });
       setPreviewImage(file_url);
       setShowUpload(true);
     } catch (e) {
@@ -57,7 +57,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
     }
     setUploading(true);
     try {
-      const prescription = await base44.entities.Prescription.create({
+      const prescription = await db.entities.Prescription.create({
         customer_id: customer.id,
         customer_name: customer.name,
         image_url: previewImage,
@@ -79,7 +79,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
   const handleDelete = async (id) => {
     if (!confirm("Delete this prescription?")) return;
     try {
-      await base44.entities.Prescription.delete(id);
+      await db.entities.Prescription.delete(id);
       onPrescriptionRemoved(id);
       toast({ title: "Prescription deleted" });
     } catch (e) {

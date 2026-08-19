@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Truck, Plus, Search, Edit2, Trash2, Users, Mail, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ export default function Suppliers() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Supplier.list("-created_date", 200);
+      const data = await db.entities.Supplier.list("-created_date", 200);
       setSuppliers(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -43,10 +43,10 @@ export default function Suppliers() {
     setSaving(true);
     try {
       if (editSupplier) {
-        await base44.entities.Supplier.update(editSupplier.id, form);
+        await db.entities.Supplier.update(editSupplier.id, form);
         toast({ title: "Supplier updated" });
       } else {
-        await base44.entities.Supplier.create(form);
+        await db.entities.Supplier.create(form);
         toast({ title: "Supplier added" });
       }
       setShowForm(false);
@@ -58,7 +58,7 @@ export default function Suppliers() {
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this supplier?")) return;
-    await base44.entities.Supplier.delete(id);
+    await db.entities.Supplier.delete(id);
     toast({ title: "Supplier deleted" });
     load();
   };

@@ -1,6 +1,6 @@
-// Base44-compatible adapter over Firebase. Exposes the same `base44` shape the
-// app already uses (entities.X.list/filter/get/create/update/delete/bulk*, auth.*,
-// integrations.Core.*, functions.invoke) so pages migrate without rewrites.
+// Firebase data layer. Exposes entities.X.list/filter/get/create/update/delete/bulk*,
+// auth.*, integrations.Core.*, and functions.invoke over Firestore, Auth, Storage
+// and Cloud Functions.
 import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit as fbLimit,
   addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp,
@@ -13,7 +13,7 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage
 import { httpsCallable } from 'firebase/functions';
 import { auth, firestore, storage, functions, getOrgId } from './firebase';
 
-// Base44 entity name -> Firestore collection.
+// Entity name -> Firestore collection.
 const COLLECTIONS = {
   Product: 'products', Batch: 'batches', Customer: 'customers', Sale: 'sales',
   SaleReturn: 'saleReturns', Prescription: 'prescriptions', ControlledDrugLog: 'controlledDrugLogs',
@@ -23,7 +23,7 @@ const COLLECTIONS = {
   Organization: 'organizations', FinanceEntry: 'financeEntries',
 };
 
-// Old Base44 function name -> new Cloud Function callable.
+// Legacy function name -> Cloud Function callable.
 const FUNCTION_MAP = {
   checkLowStockAlerts: 'runLowStockScanNow',
   autoReorder: 'runAutoReorderNow',
@@ -215,4 +215,4 @@ const functionsApi = {
   },
 };
 
-export const base44 = { entities, auth: authApi, integrations, functions: functionsApi };
+export const db = { entities, auth: authApi, integrations, functions: functionsApi };

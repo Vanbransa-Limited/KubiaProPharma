@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Sparkles, Loader2, Pill, AlertTriangle, CheckCircle2, FileSearch, Stethoscope, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
@@ -59,7 +59,7 @@ A checklist the pharmacist should confirm before dispensing:
 
 If any part of the prescription is illegible or unclear, flag it explicitly. Always recommend the pharmacist use clinical judgment — this AI assistance does not replace professional verification.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await db.integrations.Core.InvokeLLM({
         prompt,
         file_urls: [imageUrl],
         response_json_schema: null,

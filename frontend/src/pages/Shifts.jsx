@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Clock, Play, Square, AlertTriangle, CheckCircle2, ChevronRight, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,8 +31,8 @@ export default function Shifts() {
   const load = async () => {
     try {
       const [s, sl] = await Promise.all([
-        base44.entities.Shift.list("-created_date", 100),
-        base44.entities.Sale.list("-created_date", 500),
+        db.entities.Shift.list("-created_date", 100),
+        db.entities.Sale.list("-created_date", 500),
       ]);
       setShifts(s); setSales(sl);
       const open = s.find(sh => sh.status === "open");
@@ -43,7 +43,7 @@ export default function Shifts() {
 
   const openShift = async () => {
     try {
-      await base44.entities.Shift.create({
+      await db.entities.Shift.create({
         cashier_name: openForm.cashier_name,
         start_time: new Date().toISOString(),
         opening_float: parseFloat(openForm.opening_float) || 0,
@@ -78,7 +78,7 @@ export default function Shifts() {
       const data = computeShiftData(activeShift);
       const closingFloat = parseFloat(closeForm.closing_float) || 0;
       const variance = closingFloat - data.expectedCash;
-      await base44.entities.Shift.update(activeShift.id, {
+      await db.entities.Shift.update(activeShift.id, {
         end_time: new Date().toISOString(),
         closing_float: closingFloat,
         expected_cash: data.expectedCash,

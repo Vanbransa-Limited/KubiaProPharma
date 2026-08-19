@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { db } from "@/api/adapter";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +23,7 @@ export default function ResetPassword() {
     if (!oobCode) { setError('Invalid or missing reset link.'); return; }
     setLoading(true);
     try {
-      await base44.auth.confirmReset({ oobCode, newPassword: password });
+      await db.auth.confirmReset({ oobCode, newPassword: password });
       window.location.href = '/login';
     } catch (err) {
       setError(err.message || 'Reset failed');

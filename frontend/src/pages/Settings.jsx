@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,8 +19,8 @@ export default function Settings() {
     const load = async () => {
       try {
         const [u, logs] = await Promise.all([
-          base44.auth.me(),
-          base44.entities.AuditLog.list("-created_date", 50),
+          db.auth.me(),
+          db.entities.AuditLog.list("-created_date", 50),
         ]);
         setUser(u);
         setAuditLogs(logs);

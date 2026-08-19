@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +31,7 @@ export default function ShareDocumentDialog({ open, onOpenChange, hospital }) {
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await db.integrations.Core.UploadFile({ file });
       setFileUrl(file_url);
       setFileName(file.name);
     } catch (e) {
@@ -52,7 +52,7 @@ export default function ShareDocumentDialog({ open, onOpenChange, hospital }) {
     }
     setSending(true);
     try {
-      const res = await base44.functions.invoke("shareHospitalDocument", {
+      const res = await db.functions.invoke("shareHospitalDocument", {
         to_email: toEmail,
         subject,
         message,

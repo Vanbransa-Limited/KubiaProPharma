@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { CreditCard, Loader2, TrendingUp, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
@@ -14,7 +14,7 @@ export default function PlatformRevenue() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await base44.functions.invoke("listPlatformOrganizations");
+        const res = await db.functions.invoke("listPlatformOrganizations");
         setOrganizations(res.organizations || []);
       } finally {
         setLoading(false);

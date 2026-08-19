@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Package, Plus, Search, Edit2, Trash2, AlertTriangle, QrCode, ShieldCheck, XCircle, ImageIcon, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +52,7 @@ export default function Products() {
     if (file.size > 5 * 1024 * 1024) { toast({ title: "Image too large", description: "Keep it under 5 MB.", variant: "destructive" }); return; }
     setUploadingImage(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await db.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, image_url: file_url }));
       toast({ title: "Image uploaded" });
     } catch (err) {
@@ -65,7 +65,7 @@ export default function Products() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Product.list("-created_date", 200);
+      const data = await db.entities.Product.list("-created_date", 200);
       setProducts(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -90,10 +90,10 @@ export default function Products() {
     setSaving(true);
     try {
       if (editProduct) {
-        await base44.entities.Product.update(editProduct.id, form);
+        await db.entities.Product.update(editProduct.id, form);
         toast({ title: "Product updated" });
       } else {
-        await base44.entities.Product.create(form);
+        await db.entities.Product.create(form);
         toast({ title: "Product created" });
       }
       setShowForm(false);
@@ -105,7 +105,7 @@ export default function Products() {
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this product?")) return;
-    await base44.entities.Product.delete(id);
+    await db.entities.Product.delete(id);
     toast({ title: "Product deleted" });
     load();
   };

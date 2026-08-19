@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { DollarSign, Users, CreditCard, Loader2, RefreshCw, Sparkles, Building2, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +40,7 @@ export default function RevenueDashboard() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const subs = await base44.entities.Subscription.list("-created_date", 500);
+      const subs = await db.entities.Subscription.list("-created_date", 500);
       setSubscriptions(subs);
     } catch (e) {
       // error

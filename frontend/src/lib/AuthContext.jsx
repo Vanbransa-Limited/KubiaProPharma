@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, demoLogin } from '@/api/firebase';
-import { base44 } from '@/api/base44Client';
+import { db } from "@/api/adapter";
 
 const AuthContext = createContext();
 
@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }) => {
         return;
       }
       try {
-        const profile = await base44.auth.me();
+        const profile = await db.auth.me();
         // A signed-in user with no org and no platform role isn't provisioned yet.
         if (!profile.orgId && !profile.platformRole) {
           setUser(profile);
@@ -54,10 +54,10 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = (shouldRedirect = true) => {
-    base44.auth.logout(shouldRedirect ? undefined : false);
+    db.auth.logout(shouldRedirect ? undefined : false);
   };
 
-  const navigateToLogin = () => base44.auth.redirectToLogin();
+  const navigateToLogin = () => db.auth.redirectToLogin();
 
   // Kept for API compatibility with the old context; auth state is now driven by
   // the onAuthStateChanged subscription above.

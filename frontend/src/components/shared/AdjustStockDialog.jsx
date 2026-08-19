@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +54,7 @@ export default function AdjustStockDialog({ batch, products, open, onClose, onAd
 
     setSaving(true);
     try {
-      await base44.functions.invoke("adjustStock", {
+      await db.functions.invoke("adjustStock", {
         productId: batch.product_id,
         batchId: batch.id,
         delta: difference,

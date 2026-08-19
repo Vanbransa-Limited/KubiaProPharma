@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import PageHeader from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,9 +50,9 @@ export default function Prescriptions() {
     setLoading(true);
     try {
       const [rx, c, s] = await Promise.all([
-        base44.entities.Prescription.list("-created_date", 200),
-        base44.entities.Customer.filter({ status: "active" }, "name", 200),
-        base44.entities.Sale.list("-created_date", 100),
+        db.entities.Prescription.list("-created_date", 200),
+        db.entities.Customer.filter({ status: "active" }, "name", 200),
+        db.entities.Sale.list("-created_date", 100),
       ]);
       setPrescriptions(rx);
       setCustomers(c);
@@ -68,7 +68,7 @@ export default function Prescriptions() {
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await db.integrations.Core.UploadFile({ file });
       setPreviewImage(file_url);
     } catch (e) {
       toast({ title: "Upload failed", description: e.message, variant: "destructive" });
@@ -89,7 +89,7 @@ export default function Prescriptions() {
     setUploading(true);
     try {
       const customer = customers.find(c => c.id === form.customer_id);
-      const rx = await base44.entities.Prescription.create({
+      const rx = await db.entities.Prescription.create({
         customer_id: customer.id,
         customer_name: customer.name,
         image_url: previewImage,
@@ -116,7 +116,7 @@ export default function Prescriptions() {
 
   const updateStatus = async (rx, status) => {
     try {
-      const updated = await base44.entities.Prescription.update(rx.id, { status });
+      const updated = await db.entities.Prescription.update(rx.id, { status });
       setPrescriptions(prev => prev.map(p => p.id === rx.id ? updated : p));
       setDetailRx(updated);
       toast({ title: `Marked as ${status}` });
@@ -128,7 +128,7 @@ export default function Prescriptions() {
   const linkToSale = async (rx, sale) => {
     setLinking(true);
     try {
-      const updated = await base44.entities.Prescription.update(rx.id, {
+      const updated = await db.entities.Prescription.update(rx.id, {
         sale_id: sale.id,
         invoice_number: sale.invoice_number,
         status: "fulfilled",
@@ -146,7 +146,7 @@ export default function Prescriptions() {
   const handleDelete = async (rx) => {
     if (!confirm("Delete this prescription?")) return;
     try {
-      await base44.entities.Prescription.delete(rx.id);
+      await db.entities.Prescription.delete(rx.id);
       setPrescriptions(prev => prev.filter(p => p.id !== rx.id));
       setDetailRx(null);
       toast({ title: "Prescription deleted" });

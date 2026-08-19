@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Plus, Trash2, Wallet, TrendingDown, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ export default function Expenses() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Expense.list("-date", 200);
+      const data = await db.entities.Expense.list("-date", 200);
       setExpenses(data);
     } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
     finally { setLoading(false); }
@@ -33,7 +33,7 @@ export default function Expenses() {
 
   const create = async () => {
     try {
-      await base44.entities.Expense.create({ ...form, amount: parseFloat(form.amount) });
+      await db.entities.Expense.create({ ...form, amount: parseFloat(form.amount) });
       toast({ title: "Expense added" });
       setShowAdd(false);
       setForm({ category: "rent", description: "", amount: "", date: moment().format("YYYY-MM-DD"), vendor: "", payment_method: "cash", reference: "", notes: "" });
@@ -42,7 +42,7 @@ export default function Expenses() {
   };
 
   const remove = async (id) => {
-    await base44.entities.Expense.delete(id);
+    await db.entities.Expense.delete(id);
     setExpenses(expenses.filter(e => e.id !== id));
     toast({ title: "Expense deleted" });
   };

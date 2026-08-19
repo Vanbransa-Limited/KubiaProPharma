@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { db } from "@/api/adapter";
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,7 @@ export default function ForgotPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    try { await base44.auth.resetPasswordRequest(email); } catch (e) { /* always show success */ }
+    try { await db.auth.resetPasswordRequest(email); } catch (e) { /* always show success */ }
     setSubmitted(true);
     setLoading(false);
   };

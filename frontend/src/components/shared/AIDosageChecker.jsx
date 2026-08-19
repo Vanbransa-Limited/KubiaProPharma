@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { ShieldCheck, Loader2, Plus, Trash2, AlertTriangle, CheckCircle2, User, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,7 +58,7 @@ Suggested adjustments, monitoring needs, or patient counseling points.
 
 Be specific and clinical. If a dosage seems unsafe, state the recommended range.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({ prompt });
+      const response = await db.integrations.Core.InvokeLLM({ prompt });
       setResult(typeof response === "string" ? response : response?.output || JSON.stringify(response));
     } catch (e) {
       setError(e.message || "Check failed");

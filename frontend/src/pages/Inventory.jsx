@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { ClipboardList, Plus, Search, AlertTriangle, Scan, QrCode, SlidersHorizontal, XCircle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,8 +37,8 @@ export default function Inventory() {
   const load = async () => {
     try {
       const [b, p] = await Promise.all([
-        base44.entities.Batch.list("-created_date", 200),
-        base44.entities.Product.list("-created_date", 200),
+        db.entities.Batch.list("-created_date", 200),
+        db.entities.Product.list("-created_date", 200),
       ]);
       setBatches(b);
       setProducts(p);
@@ -82,7 +82,7 @@ export default function Inventory() {
     setSaving(true);
     try {
       const product = products.find(p => p.id === form.product_id);
-      await base44.entities.Batch.create({
+      await db.entities.Batch.create({
         ...form,
         product_name: product?.name || "",
         quantity_available: form.quantity_received,
@@ -91,7 +91,7 @@ export default function Inventory() {
       });
       // Update product stock
       if (product) {
-        await base44.entities.Product.update(product.id, {
+        await db.entities.Product.update(product.id, {
           current_stock: (product.current_stock || 0) + form.quantity_received
         });
       }

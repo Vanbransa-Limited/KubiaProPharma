@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tag, X, Check } from "lucide-react";
@@ -14,7 +14,7 @@ export default function DiscountInput({ subtotal, onApply, onRemove, appliedDisc
     if (!code.trim()) return;
     setLoading(true);
     try {
-      const discounts = await base44.entities.Discount.filter({ status: "active" });
+      const discounts = await db.entities.Discount.filter({ status: "active" });
       const discount = discounts.find(
         (d) => d.code?.toLowerCase() === code.trim().toLowerCase()
       );

@@ -7,7 +7,7 @@ import {
   Wallet, CreditCard, ShieldCheck, Clock3, Calculator, History, Brain, Building2, TrendingUp,
   LifeBuoy, Building, Briefcase, Shield, Activity
 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { useAuth } from "@/lib/AuthContext";
 import { canAccess } from "@/lib/roles";
 
@@ -225,7 +225,7 @@ export default function Sidebar({ collapsed = false, onToggle }) {
         <div className="px-2.5 py-3 border-t border-sidebar-border space-y-0.5 flex-shrink-0">
           {!isPlatformUser && allow(STAFF_ITEM.path) && <NavLink item={STAFF_ITEM} />}
           {allow(settingsItem.path) && <NavLink item={settingsItem} />}
-          <button onClick={() => base44.auth.logout("/")} className={`${footerBtn} text-sidebar-foreground hover:bg-danger/10 hover:text-danger`}>
+          <button onClick={() => db.auth.logout("/")} className={`${footerBtn} text-sidebar-foreground hover:bg-danger/10 hover:text-danger`}>
             <LogOut className="w-[18px] h-[18px] flex-shrink-0" />
             {!collapsed && <span>Logout</span>}
           </button>

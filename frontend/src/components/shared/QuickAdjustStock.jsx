@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Search, Package } from "lucide-react";
@@ -14,8 +14,8 @@ export default function QuickAdjustStock({ open, onClose }) {
   useEffect(() => {
     if (open) {
       Promise.all([
-        base44.entities.Batch.filter({ status: "available" }, "-created_date", 200),
-        base44.entities.Product.list("-created_date", 200),
+        db.entities.Batch.filter({ status: "available" }, "-created_date", 200),
+        db.entities.Product.list("-created_date", 200),
       ]).then(([b, p]) => {
         setBatches(b);
         setProducts(p);
@@ -79,7 +79,7 @@ export default function QuickAdjustStock({ open, onClose }) {
         onClose={() => { setAdjustBatch(null); onClose(); }}
         onAdjusted={() => {
           // Refresh batches list so quantities are current if reopened
-          base44.entities.Batch.filter({ status: "available" }, "-created_date", 200).then(setBatches).catch(() => {});
+          db.entities.Batch.filter({ status: "available" }, "-created_date", 200).then(setBatches).catch(() => {});
         }}
       />
     </>

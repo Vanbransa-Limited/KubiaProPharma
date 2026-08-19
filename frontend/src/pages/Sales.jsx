@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Search, Eye, RotateCcw, Receipt, TrendingUp, ShoppingCart, Coins } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,7 +22,7 @@ export default function Sales() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Sale.list("-created_date", 200);
+      const data = await db.entities.Sale.list("-created_date", 200);
       setSales(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -39,13 +39,13 @@ export default function Sales() {
   const handleReturn = async (sale) => {
     if (!confirm(`Process return for ${sale.invoice_number}? This will restore stock.`)) return;
     try {
-      await base44.entities.Sale.update(sale.id, { status: "returned", payment_status: "refunded" });
+      await db.entities.Sale.update(sale.id, { status: "returned", payment_status: "refunded" });
       // Restore batch quantities
       for (const item of (sale.items || [])) {
         if (item.batch_id) {
-          const batch = await base44.entities.Batch.get(item.batch_id);
+          const batch = await db.entities.Batch.get(item.batch_id);
           if (batch) {
-            await base44.entities.Batch.update(batch.id, {
+            await db.entities.Batch.update(batch.id, {
               quantity_available: (batch.quantity_available || 0) + item.quantity,
               quantity_sold: Math.max(0, (batch.quantity_sold || 0) - item.quantity),
               quantity_returned: (batch.quantity_returned || 0) + item.quantity,
@@ -54,9 +54,9 @@ export default function Sales() {
           }
         }
         if (item.product_id) {
-          const product = await base44.entities.Product.get(item.product_id);
+          const product = await db.entities.Product.get(item.product_id);
           if (product) {
-            await base44.entities.Product.update(product.id, {
+            await db.entities.Product.update(product.id, {
               current_stock: (product.current_stock || 0) + item.quantity,
             });
           }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import PageHeader from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,8 +41,8 @@ export default function Discounts() {
   const load = async () => {
     try {
       const [d, p] = await Promise.all([
-        base44.entities.Discount.list("-created_date", 200),
-        base44.entities.Product.list("-name", 200),
+        db.entities.Discount.list("-created_date", 200),
+        db.entities.Product.list("-name", 200),
       ]);
       setDiscounts(d);
       setProducts(p);
@@ -97,10 +97,10 @@ export default function Discounts() {
           : "",
       };
       if (editingId) {
-        await base44.entities.Discount.update(editingId, data);
+        await db.entities.Discount.update(editingId, data);
         toast({ title: "Discount updated" });
       } else {
-        await base44.entities.Discount.create(data);
+        await db.entities.Discount.create(data);
         toast({ title: "Discount created" });
       }
       setDialogOpen(false);
@@ -113,7 +113,7 @@ export default function Discounts() {
   const handleDelete = async (id) => {
     if (!confirm("Delete this discount?")) return;
     try {
-      await base44.entities.Discount.delete(id);
+      await db.entities.Discount.delete(id);
       toast({ title: "Discount deleted" });
       load();
     } catch (e) {
@@ -123,7 +123,7 @@ export default function Discounts() {
 
   const toggleStatus = async (discount) => {
     try {
-      await base44.entities.Discount.update(discount.id, {
+      await db.entities.Discount.update(discount.id, {
         status: discount.status === "active" ? "inactive" : "active",
       });
       load();

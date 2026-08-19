@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { ScanLine, Loader2, Plus, CheckCircle2, AlertTriangle, Package, Pill } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -37,7 +37,7 @@ For each medication on the prescription, return:
 
 Only include medications actually readable from the prescription. Do not invent items.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await db.integrations.Core.InvokeLLM({
         prompt,
         file_urls: [imageUrl],
         response_json_schema: {

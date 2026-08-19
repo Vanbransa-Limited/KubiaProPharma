@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { CreditCard, Loader2, CheckCircle2, XCircle, Clock, RefreshCw, Calendar, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/shared/PageHeader";
@@ -36,7 +36,7 @@ export default function Billing() {
   const loadSubscription = async () => {
     setLoading(true);
     try {
-      const subs = await base44.entities.Subscription.list("-created_date", 10);
+      const subs = await db.entities.Subscription.list("-created_date", 10);
       const active = subs.find((s) => ["active", "trialing", "past_due"].includes(s.status)) || subs[0] || null;
       setSubscription(active);
     } catch (e) {
@@ -53,7 +53,7 @@ export default function Billing() {
     const finish = async () => {
       if (ref) {
         try {
-          const res = await base44.functions.invoke("verifyPayment", { reference: ref });
+          const res = await db.functions.invoke("verifyPayment", { reference: ref });
           if (res.status === "success") {
             toast({ title: "Payment confirmed", description: "Your subscription is active." });
           } else if (res.status !== "success") {
@@ -77,7 +77,7 @@ export default function Billing() {
     }
     setPayLoading(true);
     try {
-      const response = await base44.functions.invoke("initializeSubscriptionPayment", {
+      const response = await db.functions.invoke("initializeSubscriptionPayment", {
         plan_id: subscription.plan_id,
         billing_cycle: subscription.billing_cycle || "monthly",
       });

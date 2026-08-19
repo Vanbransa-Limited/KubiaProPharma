@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { RotateCcw, Search, ArrowLeft, Check, Coins, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,8 +43,8 @@ export default function Returns() {
   const load = async () => {
     try {
       const [returnData, saleData] = await Promise.all([
-        base44.entities.SaleReturn.list("-created_date", 200),
-        base44.entities.Sale.filter({ status: "completed" }, "-created_date", 100),
+        db.entities.SaleReturn.list("-created_date", 200),
+        db.entities.Sale.filter({ status: "completed" }, "-created_date", 100),
       ]);
       setReturns(returnData);
       setSales(saleData);
@@ -110,7 +110,7 @@ export default function Returns() {
     }
     setProcessing(true);
     try {
-      const result = await base44.functions.invoke("processSaleReturn", {
+      const result = await db.functions.invoke("processSaleReturn", {
         returnId: makeId("return"),
         saleId: selectedSale.id,
         reason: primaryReason,

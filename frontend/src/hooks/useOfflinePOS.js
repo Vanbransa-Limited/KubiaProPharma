@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 
 const QUEUE_KEY = "pos_offline_sale_queue";
 const CACHE_KEY = "pos_data_cache";
@@ -40,11 +40,11 @@ export function useOfflinePOS() {
 
   // Process a single queued sale against the server
   const processSaleOnServer = useCallback(async (saleData) => {
-    const user = await base44.auth.me();
+    const user = await db.auth.me();
     const invoiceNumber = saleData.invoice_number || `INV-${Date.now().toString(36).toUpperCase()}`;
     const cashierName = saleData.cashier_name || user?.full_name || "Staff";
 
-    const sale = await base44.entities.Sale.create({
+    const sale = await db.entities.Sale.create({
       ...saleData,
       invoice_number: invoiceNumber,
       cashier_name: cashierName,
@@ -53,7 +53,7 @@ export function useOfflinePOS() {
     });
 
     for (const rxId of (saleData.linkedPrescriptionIds || [])) {
-      await base44.entities.Prescription.update(rxId, {
+      await db.entities.Prescription.update(rxId, {
         sale_id: sale.id,
         invoice_number: invoiceNumber,
         status: "fulfilled",
@@ -61,26 +61,26 @@ export function useOfflinePOS() {
     }
 
     for (const item of saleData.items) {
-      const batch = await base44.entities.Batch.get(item.batch_id);
+      const batch = await db.entities.Batch.get(item.batch_id);
       if (batch) {
-        await base44.entities.Batch.update(batch.id, {
+        await db.entities.Batch.update(batch.id, {
           quantity_sold: (batch.quantity_sold || 0) + item.quantity,
           quantity_available: Math.max(0, batch.quantity_available - item.quantity),
           status: batch.quantity_available - item.quantity <= 0 ? "depleted" : "available",
         });
       }
-      const product = await base44.entities.Product.get(item.product_id);
+      const product = await db.entities.Product.get(item.product_id);
       if (product) {
-        await base44.entities.Product.update(product.id, {
+        await db.entities.Product.update(product.id, {
           current_stock: Math.max(0, (product.current_stock || 0) - item.quantity),
         });
       }
     }
 
     if (saleData.selectedCustomer) {
-      const cust = await base44.entities.Customer.get(saleData.selectedCustomer.id);
+      const cust = await db.entities.Customer.get(saleData.selectedCustomer.id);
       if (cust) {
-        await base44.entities.Customer.update(cust.id, {
+        await db.entities.Customer.update(cust.id, {
           total_purchases: (cust.total_purchases || 0) + saleData.grand_total,
           visit_count: (cust.visit_count || 0) + 1,
           loyalty_points: (cust.loyalty_points || 0) + Math.floor(saleData.grand_total / 100),
@@ -90,9 +90,9 @@ export function useOfflinePOS() {
 
     if (saleData.appliedDiscount) {
       try {
-        const disc = await base44.entities.Discount.get(saleData.appliedDiscount.id);
+        const disc = await db.entities.Discount.get(saleData.appliedDiscount.id);
         if (disc) {
-          await base44.entities.Discount.update(disc.id, {
+          await db.entities.Discount.update(disc.id, {
             usage_count: (disc.usage_count || 0) + 1,
           });
         }

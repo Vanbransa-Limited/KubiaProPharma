@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Building, Loader2, Search } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ export default function PlatformOrganizations() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await base44.functions.invoke("listPlatformOrganizations");
+        const res = await db.functions.invoke("listPlatformOrganizations");
         setOrganizations(res.organizations || []);
       } finally {
         setLoading(false);

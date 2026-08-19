@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Plus, Trash2, ShieldCheck, ArrowDownCircle, ArrowUpCircle, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,8 +28,8 @@ export default function ControlledDrugs() {
   const load = async () => {
     try {
       const [l, p] = await Promise.all([
-        base44.entities.ControlledDrugLog.list("-transaction_date", 200),
-        base44.entities.Product.filter({ is_controlled: true }),
+        db.entities.ControlledDrugLog.list("-transaction_date", 200),
+        db.entities.Product.filter({ is_controlled: true }),
       ]);
       setLogs(l); setProducts(p);
     } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
@@ -42,7 +42,7 @@ export default function ControlledDrugs() {
       const qty = parseInt(form.quantity);
       // The register is an immutable, append-only audit trail — manual entries go
       // through the server callable (direct client writes are denied by rules).
-      await base44.functions.invoke("logControlledDrug", {
+      await db.functions.invoke("logControlledDrug", {
         product_id: form.product_id || undefined,
         product_name: product?.name || form.product_name,
         batch_no: form.batch_no || undefined,

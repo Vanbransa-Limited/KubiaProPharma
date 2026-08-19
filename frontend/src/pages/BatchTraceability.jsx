@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Search, AlertTriangle, History, Package, Truck, MapPin, Calendar, TrendingDown, RotateCcw, SlidersHorizontal, ArrowRight, XCircle, CheckCircle2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -31,7 +31,7 @@ export default function BatchTraceability() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Batch.list("-created_date", 500);
+      const data = await db.entities.Batch.list("-created_date", 500);
       setBatches(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -85,7 +85,7 @@ export default function BatchTraceability() {
   const loadAuditLogs = async (batchId) => {
     setLoadingLogs(true);
     try {
-      const logs = await base44.entities.AuditLog.filter(
+      const logs = await db.entities.AuditLog.filter(
         { entity_type: "Batch", entity_id: batchId },
         "-created_date",
         50

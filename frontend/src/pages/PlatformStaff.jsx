@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { useAuth } from "@/lib/AuthContext";
 import { Briefcase, Loader2, UserPlus, ShieldOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -44,7 +44,7 @@ export default function PlatformStaff() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await base44.functions.invoke("listPlatformStaff");
+      const res = await db.functions.invoke("listPlatformStaff");
       setStaff(res.staff || []);
     } catch (e) {
       toast({ title: "Failed to load staff", description: e.message, variant: "destructive" });
@@ -65,7 +65,7 @@ export default function PlatformStaff() {
     }
     setAssigning(true);
     try {
-      await base44.functions.invoke("setPlatformRole", { email: email.trim(), platformRole });
+      await db.functions.invoke("setPlatformRole", { email: email.trim(), platformRole });
       toast({ title: "Platform role assigned", description: `${email.trim()} → ${roleLabel(platformRole)}` });
       setEmail("");
       await load();
@@ -79,7 +79,7 @@ export default function PlatformStaff() {
   const handleRevoke = async (member) => {
     setBusyUid(member.uid);
     try {
-      await base44.functions.invoke("revokePlatformRole", { uid: member.uid });
+      await db.functions.invoke("revokePlatformRole", { uid: member.uid });
       toast({ title: "Platform access revoked", description: member.email || member.uid });
       await load();
     } catch (err) {

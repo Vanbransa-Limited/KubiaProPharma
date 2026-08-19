@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Camera, Loader2, ScanLine, X, AlertCircle, CheckCircle2, Pill } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -57,7 +57,7 @@ export default function DigitalRxScanner({ onResult }) {
     setAnalyzing(true);
     setError("");
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: dataURLtoFile(captured, "prescription.jpg") });
+      const { file_url } = await db.integrations.Core.UploadFile({ file: dataURLtoFile(captured, "prescription.jpg") });
       const prompt = `You are an expert pharmacist AI. Read this prescription image and extract ALL information.
 
 Return structured data with:
@@ -71,7 +71,7 @@ Return structured data with:
 
 Be thorough. Flag anything suspicious or illegible.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await db.integrations.Core.InvokeLLM({
         prompt,
         file_urls: [file_url],
         response_json_schema: {

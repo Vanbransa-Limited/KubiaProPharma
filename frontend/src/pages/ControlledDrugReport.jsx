@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { ShieldCheck, ArrowDown, ArrowUp, Ban, RotateCcw, Sliders, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,8 +30,8 @@ export default function ControlledDrugReport() {
   const load = async () => {
     try {
       const [l, p] = await Promise.all([
-        base44.entities.ControlledDrugLog.list("-transaction_date", 500),
-        base44.entities.Product.filter({ is_controlled: true }),
+        db.entities.ControlledDrugLog.list("-transaction_date", 500),
+        db.entities.Product.filter({ is_controlled: true }),
       ]);
       setLogs(l);
       setProducts(p);

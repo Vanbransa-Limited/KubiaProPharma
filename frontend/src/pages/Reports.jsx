@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { BarChart3, TrendingUp, Package } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,9 +25,9 @@ export default function Reports() {
     const load = async () => {
       try {
         const [s, p, b] = await Promise.all([
-          base44.entities.Sale.list("-created_date", 500),
-          base44.entities.Product.list("-created_date", 500),
-          base44.entities.Batch.list("-created_date", 500),
+          db.entities.Sale.list("-created_date", 500),
+          db.entities.Product.list("-created_date", 500),
+          db.entities.Batch.list("-created_date", 500),
         ]);
         setSales(s);
         setProducts(p);

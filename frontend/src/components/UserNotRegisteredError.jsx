@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Building2, Loader2, ShieldCheck } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { db } from "@/api/adapter";
 import { refreshClaims } from '@/api/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ export default function UserNotRegisteredError() {
     setError('');
     setLoading(true);
     try {
-      await base44.functions.invoke('bootstrapOrganization', {
+      await db.functions.invoke('bootstrapOrganization', {
         organizationName,
         fullName,
       });

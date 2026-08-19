@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Link } from "react-router-dom";
 import {
   ShoppingCart, Package, AlertTriangle, ArrowRight, Bell, RotateCcw, Zap, XCircle, Receipt
@@ -48,10 +48,10 @@ export default function Dashboard() {
     const load = async () => {
       try {
         const [s, p, a, c] = await Promise.all([
-          base44.entities.Sale.list("-created_date", 500),
-          base44.entities.Product.list("-created_date", 200),
-          base44.entities.Alert.filter({ is_read: false }, "-created_date", 10),
-          base44.entities.Customer.list("-created_date", 50),
+          db.entities.Sale.list("-created_date", 500),
+          db.entities.Product.list("-created_date", 200),
+          db.entities.Alert.filter({ is_read: false }, "-created_date", 10),
+          db.entities.Customer.list("-created_date", 50),
         ]);
         setSales(s); setProducts(p); setAlerts(a); setCustomers(c);
       } catch (e) { console.error(e); }
@@ -88,7 +88,7 @@ export default function Dashboard() {
   const handleAutoReorder = async () => {
     setReordering(true);
     try {
-      const res = await base44.functions.invoke('autoReorder', {});
+      const res = await db.functions.invoke('autoReorder', {});
       if (res.data?.success) {
         toast({ title: "Auto-reorder complete", description: `${res.data.low_stock_count || 0} products reordered (PO ${res.data.po_number})` });
       } else {

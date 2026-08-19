@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Search, Printer, Tag, Check, Package, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,8 +24,8 @@ export default function ShelfLabels() {
     const load = async () => {
       try {
         const [p, b] = await Promise.all([
-          base44.entities.Product.filter({ status: "active" }, "name", 500),
-          base44.entities.Batch.filter({ status: "available" }, "expiry_date", 500),
+          db.entities.Product.filter({ status: "active" }, "name", 500),
+          db.entities.Batch.filter({ status: "available" }, "expiry_date", 500),
         ]);
         setProducts(p);
         setBatches(b);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { FileText, Percent, TrendingUp, Coins } from "lucide-react";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
@@ -19,7 +19,7 @@ export default function TaxReport() {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await base44.entities.Sale.list("-created_date", 500);
+        const data = await db.entities.Sale.list("-created_date", 500);
         setSales(data);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }

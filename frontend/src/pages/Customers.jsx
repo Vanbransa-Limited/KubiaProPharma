@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Users, Plus, Search, Edit2, Trash2, Award, TrendingUp, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ export default function Customers() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Customer.list("-created_date", 200);
+      const data = await db.entities.Customer.list("-created_date", 200);
       setCustomers(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -43,10 +43,10 @@ export default function Customers() {
     setSaving(true);
     try {
       if (editCustomer) {
-        await base44.entities.Customer.update(editCustomer.id, form);
+        await db.entities.Customer.update(editCustomer.id, form);
         toast({ title: "Customer updated" });
       } else {
-        await base44.entities.Customer.create(form);
+        await db.entities.Customer.create(form);
         toast({ title: "Customer added" });
       }
       setShowForm(false);
@@ -58,7 +58,7 @@ export default function Customers() {
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this customer?")) return;
-    await base44.entities.Customer.delete(id);
+    await db.entities.Customer.delete(id);
     toast({ title: "Customer deleted" });
     load();
   };

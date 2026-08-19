@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/AuthContext";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function PlatformSettings() {
@@ -22,7 +22,7 @@ export default function PlatformSettings() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await base44.functions.invoke("getPlatformSettings");
+        const res = await db.functions.invoke("getPlatformSettings");
         setSettings(res.settings);
       } catch (e) {
         toast({ title: "Failed to load settings", description: e.message, variant: "destructive" });
@@ -39,7 +39,7 @@ export default function PlatformSettings() {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await base44.functions.invoke("updatePlatformSettings", {
+      const res = await db.functions.invoke("updatePlatformSettings", {
         support_email: settings.support_email || "",
         billing_email: settings.billing_email || "",
         default_trial_days: Number(settings.default_trial_days) || 0,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import PageHeader from "@/components/shared/PageHeader";
 import DigitalRxScanner from "@/components/shared/DigitalRxScanner";
 import AIDosageChecker from "@/components/shared/AIDosageChecker";
@@ -37,9 +37,9 @@ export default function PrescriptionCheck() {
     const load = async () => {
       try {
         const [p, rx, s] = await Promise.all([
-          base44.entities.Product.list("-created_date", 200),
-          base44.entities.Prescription.list("-created_date", 200),
-          base44.entities.Sale.list("-created_date", 200),
+          db.entities.Product.list("-created_date", 200),
+          db.entities.Prescription.list("-created_date", 200),
+          db.entities.Sale.list("-created_date", 200),
         ]);
         setProducts(p);
         setPrescriptions(rx);

@@ -4,7 +4,7 @@ import { TrendingUp, Package, AlertTriangle, Loader2, Sparkles, ArrowRight } fro
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 
 export default function InventoryForecast({ sales, products }) {
   const [aiReport, setAiReport] = useState(null);
@@ -92,7 +92,7 @@ Products to reorder within the month.
 
 Keep it concise and actionable.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({ prompt, response_json_schema: null });
+      const response = await db.integrations.Core.InvokeLLM({ prompt, response_json_schema: null });
       setAiReport(typeof response === "string" ? response : response?.output || JSON.stringify(response));
     } catch (e) {
       console.error(e);

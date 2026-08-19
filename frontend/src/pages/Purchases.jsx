@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Truck, Plus, Search, Eye, Check, Mail, Clock, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,9 +35,9 @@ export default function Purchases() {
   const load = async () => {
     try {
       const [o, s, p] = await Promise.all([
-        base44.entities.PurchaseOrder.list("-created_date", 200),
-        base44.entities.Supplier.filter({ status: "active" }, "name", 200),
-        base44.entities.Product.filter({ status: "active" }, "name", 200),
+        db.entities.PurchaseOrder.list("-created_date", 200),
+        db.entities.Supplier.filter({ status: "active" }, "name", 200),
+        db.entities.Product.filter({ status: "active" }, "name", 200),
       ]);
       setOrders(o);
       setSuppliers(s);
@@ -75,7 +75,7 @@ export default function Purchases() {
     setSaving(true);
     try {
       const total = form.items.reduce((s, i) => s + i.total, 0);
-      await base44.entities.PurchaseOrder.create({
+      await db.entities.PurchaseOrder.create({
         po_number: `PO-${Date.now().toString(36).toUpperCase()}`,
         supplier_id: form.supplier_id,
         supplier_name: supplier?.name || "",
@@ -98,7 +98,7 @@ export default function Purchases() {
   const markSent = async (order) => {
     if (!confirm(`Send PO ${order.po_number} to ${order.supplier_name}? An email will be sent to the supplier.`)) return;
     try {
-      await base44.entities.PurchaseOrder.update(order.id, { status: "sent" });
+      await db.entities.PurchaseOrder.update(order.id, { status: "sent" });
       toast({ title: "PO sent to supplier", description: "Email will be delivered shortly" });
       load();
     } catch (e) {
@@ -109,7 +109,7 @@ export default function Purchases() {
   const markReceived = async (order) => {
     if (!confirm("Mark this order as received? This will add stock.")) return;
     try {
-      await base44.entities.PurchaseOrder.update(order.id, { status: "received" });
+      await db.entities.PurchaseOrder.update(order.id, { status: "received" });
       toast({ title: "Order marked as received" });
       load();
     } catch (e) {

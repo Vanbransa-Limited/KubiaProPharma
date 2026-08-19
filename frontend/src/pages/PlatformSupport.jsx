@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { LifeBuoy, Loader2, AlertTriangle, CheckCircle2, Clock, Search, MessageSquarePlus, Mail } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,7 @@ export default function PlatformSupport() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await base44.functions.invoke("listPlatformOrganizations");
+      const res = await db.functions.invoke("listPlatformOrganizations");
       setOrganizations(res.organizations || []);
     } catch (e) {
       toast({ title: "Failed to load organizations", description: e.message, variant: "destructive" });
@@ -82,7 +82,7 @@ export default function PlatformSupport() {
     }
     setLogging(true);
     try {
-      await base44.functions.invoke("logOrgSupportContact", { orgId: contactOrg.orgId, note: note.trim() });
+      await db.functions.invoke("logOrgSupportContact", { orgId: contactOrg.orgId, note: note.trim() });
       toast({ title: "Contact logged", description: contactOrg.name });
       setContactOrg(null);
       await load();

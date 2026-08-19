@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from "recharts";
 import { Loader2, Sparkles, TrendingUp, Clock, RefreshCw, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -102,7 +102,7 @@ Is the processing time adequate? Bottlenecks to address.
 
 Keep it concise and data-driven.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({ prompt });
+      const response = await db.integrations.Core.InvokeLLM({ prompt });
       setAiReport(typeof response === "string" ? response : response?.output || JSON.stringify(response));
     } catch (e) {
       console.error(e);

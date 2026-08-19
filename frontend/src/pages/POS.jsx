@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { doc, onSnapshot } from "firebase/firestore";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { firestore } from "@/api/firebase";
 import {
   Search, Minus, Plus, Trash2, ShoppingCart, CreditCard, Banknote, Smartphone,
@@ -62,17 +62,17 @@ export default function POS() {
     const load = async () => {
       try {
         const [p, b, c] = await Promise.all([
-          base44.entities.Product.filter({ status: "active" }, "name", 200),
-          base44.entities.Batch.filter({ status: "available" }, "expiry_date", 200),
-          base44.entities.Customer.filter({ status: "active" }, "name", 200),
+          db.entities.Product.filter({ status: "active" }, "name", 200),
+          db.entities.Batch.filter({ status: "available" }, "expiry_date", 200),
+          db.entities.Customer.filter({ status: "active" }, "name", 200),
         ]);
         setProducts(p);
         setBatches(b);
         setCustomers(c);
         cacheData(p, b, c);
-        const rx = await base44.entities.Prescription.list("-created_date", 100);
+        const rx = await db.entities.Prescription.list("-created_date", 100);
         setPrescriptions(rx);
-        const openShift = (await base44.entities.Shift.filter({ status: "open" }, "-created_date", 1))[0];
+        const openShift = (await db.entities.Shift.filter({ status: "open" }, "-created_date", 1))[0];
         setActiveShift(openShift || null);
       } catch (e) {
         console.error(e);
@@ -194,7 +194,7 @@ export default function POS() {
 
   /** Server-authoritative completion (online). Idempotent on saleId. */
   const completeSale = useCallback(async (saleId, method, reference, cartSnapshot, ctx) => {
-    const result = await base44.functions.invoke("processSale", {
+    const result = await db.functions.invoke("processSale", {
       saleId,
       shiftId: ctx.shiftId,
       customerId: ctx.customerId || undefined,
@@ -216,7 +216,7 @@ export default function POS() {
     });
     const invoice = result?.invoiceNumber || `INV-${Date.now().toString(36).toUpperCase()}`;
     for (const rxId of ctx.rxIds) {
-      await base44.entities.Prescription.update(rxId, { sale_id: saleId, invoice_number: invoice, status: "fulfilled" });
+      await db.entities.Prescription.update(rxId, { sale_id: saleId, invoice_number: invoice, status: "fulfilled" });
     }
     setLastSale({
       id: saleId,
@@ -232,8 +232,8 @@ export default function POS() {
     toast({ title: "Sale completed", description: `Invoice ${invoice}` });
     if (pendingCount > 0) syncOfflineSales();
     const [p, b] = await Promise.all([
-      base44.entities.Product.filter({ status: "active" }, "name", 200),
-      base44.entities.Batch.filter({ status: "available" }, "expiry_date", 200),
+      db.entities.Product.filter({ status: "active" }, "name", 200),
+      db.entities.Batch.filter({ status: "available" }, "expiry_date", 200),
     ]);
     setProducts(p);
     setBatches(b);
@@ -266,7 +266,7 @@ export default function POS() {
     setProcessing(true);
     setStk({ status: "sending", saleId });
     try {
-      const res = await base44.functions.invoke("initiatePosPayment", {
+      const res = await db.functions.invoke("initiatePosPayment", {
         saleId, phone: phone.trim(), amountCents: grandTotal,
       });
       if (res.status === "paid") {
@@ -321,7 +321,7 @@ export default function POS() {
     }
     setProcessing(true);
     try {
-      const me = await base44.auth.me();
+      const me = await db.auth.me();
       const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
       const cashierName = activeShift?.cashier_name || me?.full_name || "Staff";
 

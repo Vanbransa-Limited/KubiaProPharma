@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 
 /** Read a File/Blob into a data: URL (base64) for vision prompts. */
 export function fileToDataUrl(file) {
@@ -44,7 +44,7 @@ export function useAI(feature = "general") {
       setError(null);
       try {
         const imgs = images && images.length ? await Promise.all(images.map(normalizeImage)) : undefined;
-        const res = await base44.functions.invoke("invokeLLM", {
+        const res = await db.functions.invoke("invokeLLM", {
           feature, prompt, system, images: imgs,
           expectJson, provider, model, maxTokens, temperature,
         });

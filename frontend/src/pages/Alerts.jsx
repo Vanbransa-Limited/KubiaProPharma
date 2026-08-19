@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Bell, Check, AlertTriangle, Info, XCircle, CheckCircle2, Filter, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,7 +19,7 @@ export default function Alerts() {
   const scanNow = async () => {
     setScanning(true);
     try {
-      const res = await base44.functions.invoke('checkLowStockAlerts', {});
+      const res = await db.functions.invoke('checkLowStockAlerts', {});
       const data = res.data;
       if (data?.alerts_created > 0) {
         toast({ title: `${data.alerts_created} new alert(s)`, description: `${data.out_of_stock} out of stock, ${data.low_stock} low stock` });
@@ -36,7 +36,7 @@ export default function Alerts() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.Alert.list("-created_date", 200);
+      const data = await db.entities.Alert.list("-created_date", 200);
       setAlerts(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -45,21 +45,21 @@ export default function Alerts() {
   useEffect(() => { load(); }, []);
 
   const markRead = async (id) => {
-    await base44.entities.Alert.update(id, { is_read: true });
+    await db.entities.Alert.update(id, { is_read: true });
     load();
   };
 
   const markAllRead = async () => {
     const unread = alerts.filter(a => !a.is_read);
     for (const a of unread) {
-      await base44.entities.Alert.update(a.id, { is_read: true });
+      await db.entities.Alert.update(a.id, { is_read: true });
     }
     toast({ title: `${unread.length} alerts marked as read` });
     load();
   };
 
   const resolve = async (id) => {
-    await base44.entities.Alert.update(id, { is_resolved: true, is_read: true });
+    await db.entities.Alert.update(id, { is_resolved: true, is_read: true });
     toast({ title: "Alert resolved" });
     load();
   };

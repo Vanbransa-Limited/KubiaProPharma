@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import PageHeader from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Brain, TrendingUp, Package, AlertTriangle, RefreshCw, Sparkles, ShoppingCart, DollarSign } from "lucide-react";
@@ -21,8 +21,8 @@ export default function DemandForecasting() {
     const load = async () => {
       try {
         const [s, p] = await Promise.all([
-          base44.entities.Sale.list("-created_date", 500),
-          base44.entities.Product.filter({ status: "active" }),
+          db.entities.Sale.list("-created_date", 500),
+          db.entities.Product.filter({ status: "active" }),
         ]);
         setSales(s);
         setProducts(p);
@@ -111,7 +111,7 @@ Return as JSON with this schema:
   "top_insight": ""
 }`;
 
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await db.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: {
           type: "object",

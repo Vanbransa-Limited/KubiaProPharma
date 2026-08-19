@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Plus, Trash2, CreditCard, TrendingDown, AlertCircle, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,9 +27,9 @@ export default function SupplierPayments() {
   const load = async () => {
     try {
       const [p, o, s] = await Promise.all([
-        base44.entities.SupplierPayment.list("-payment_date", 200),
-        base44.entities.PurchaseOrder.list("-created_date", 200),
-        base44.entities.Supplier.list("-created_date", 100),
+        db.entities.SupplierPayment.list("-payment_date", 200),
+        db.entities.PurchaseOrder.list("-created_date", 200),
+        db.entities.Supplier.list("-created_date", 100),
       ]);
       setPayments(p); setOrders(o); setSuppliers(s);
     } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
@@ -39,7 +39,7 @@ export default function SupplierPayments() {
   const create = async () => {
     try {
       const supplier = suppliers.find(s => s.id === form.supplier_id);
-      await base44.entities.SupplierPayment.create({
+      await db.entities.SupplierPayment.create({
         ...form,
         supplier_name: supplier?.name || form.supplier_name,
         amount: parseFloat(form.amount),
@@ -52,7 +52,7 @@ export default function SupplierPayments() {
   };
 
   const remove = async (id) => {
-    await base44.entities.SupplierPayment.delete(id);
+    await db.entities.SupplierPayment.delete(id);
     setPayments(payments.filter(p => p.id !== id));
     toast({ title: "Payment deleted" });
   };

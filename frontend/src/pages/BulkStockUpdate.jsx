@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, ListChecks, Rows3, PackagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/shared/PageHeader";
@@ -71,8 +71,8 @@ export default function BulkStockUpdate() {
       return;
     }
     setProcessing(true);
-    const products = await base44.entities.Product.list("-created_date", 500);
-    const batches = await base44.entities.Batch.list("-created_date", 500);
+    const products = await db.entities.Product.list("-created_date", 500);
+    const batches = await db.entities.Batch.list("-created_date", 500);
 
     const summary = { total: preview.length, success: 0, errors: [], updated: [], created: [] };
 
@@ -113,12 +113,12 @@ export default function BulkStockUpdate() {
         if (existingBatch) {
           // Update existing batch — adjust available quantity by the difference
           const newAvailable = Math.max(0, (existingBatch.quantity_available || 0) + qtyDiff);
-          await base44.entities.Batch.update(existingBatch.id, {
+          await db.entities.Batch.update(existingBatch.id, {
             ...batchData,
             quantity_available: newAvailable,
           });
           // Adjust product stock by the difference
-          await base44.entities.Product.update(product.id, {
+          await db.entities.Product.update(product.id, {
             current_stock: Math.max(0, (product.current_stock || 0) + qtyDiff),
           });
           summary.updated.push({ row: rowNum, sku, batch_no: batchNo });
@@ -129,8 +129,8 @@ export default function BulkStockUpdate() {
           batchData.quantity_returned = 0;
           batchData.quantity_adjusted = 0;
           batchData.status = "available";
-          await base44.entities.Batch.create(batchData);
-          await base44.entities.Product.update(product.id, {
+          await db.entities.Batch.create(batchData);
+          await db.entities.Product.update(product.id, {
             current_stock: (product.current_stock || 0) + qtyReceived,
           });
           summary.created.push({ row: rowNum, sku, batch_no: batchNo });

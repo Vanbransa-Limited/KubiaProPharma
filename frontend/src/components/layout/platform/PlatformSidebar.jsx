@@ -15,7 +15,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/adapter";
 import {
   Sidebar,
   SidebarContent,
@@ -179,7 +179,7 @@ export default function PlatformSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => base44.auth.logout("/login")} tooltip="Logout">
+            <SidebarMenuButton onClick={() => db.auth.logout("/login")} tooltip="Logout">
               <LogOut />
               <span>Logout</span>
             </SidebarMenuButton>
