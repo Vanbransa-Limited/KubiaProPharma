@@ -22,7 +22,7 @@ export { logOrgSupportContact } from "./callable/platformSupport";
 export { invokeLLM } from "./callable/invokeLLM";
 export { shareDocument } from "./callable/shareDocument";
 export { initializeSubscriptionPayment, verifyPayment } from "./callable/subscriptionPayments";
-export { initiatePosPayment } from "./callable/posPayments";
+export { initiatePosPayment, verifyPosPayment } from "./callable/posPayments";
 export { logControlledDrug } from "./callable/logControlledDrug";
 export { runAutoReorderNow, runLowStockScanNow } from "./callable/runJobs";
 

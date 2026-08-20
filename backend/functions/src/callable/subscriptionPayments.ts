@@ -7,7 +7,7 @@ import { initializeTransaction, verifyTransaction } from "../lib/paystack";
 import { applySubscriptionCharge } from "../core/subscriptions";
 import { PLAN_CONFIG, BillingCycle } from "../lib/plans";
 import { PAYSTACK_SECRET_KEY } from "../lib/secrets";
-import { APP_BASE_URL } from "../lib/config";
+import { APP_BASE_URL, APP_TAG } from "../lib/config";
 
 const InitInput = z.object({
   plan_id: z.enum(["starter", "growth", "business"]),
@@ -41,6 +41,7 @@ export const initializeSubscriptionPayment = onCall(
       reference,
       callbackUrl: `${APP_BASE_URL.value()}/billing?ref=${reference}`,
       metadata: {
+        app: APP_TAG,
         orgId: actor.orgId,
         uid: actor.uid,
         plan_id,

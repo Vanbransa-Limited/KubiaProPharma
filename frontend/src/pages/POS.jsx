@@ -52,6 +52,7 @@ export default function POS() {
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const stkUnsub = useRef(null);
+  const stkPoll = useRef(null);
   const searchRef = useRef(null);
   const { toast } = useToast();
   const { user } = useAuth();
@@ -87,7 +88,10 @@ export default function POS() {
       finally { setLoading(false); }
     };
     load();
-    return () => { if (stkUnsub.current) stkUnsub.current(); };
+    return () => {
+      if (stkUnsub.current) stkUnsub.current();
+      if (stkPoll.current) clearInterval(stkPoll.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -257,7 +261,21 @@ export default function POS() {
     contact: contactPayload(),
   });
 
-  /** M-Pesa: STK prompt via Paystack; the webhook flips posPayments → paid. */
+  /** Tear down both the Firestore listener and the polling fallback together. */
+  const stopStkWatch = () => {
+    stkUnsub.current?.();
+    stkUnsub.current = null;
+    if (stkPoll.current) clearInterval(stkPoll.current);
+    stkPoll.current = null;
+  };
+
+  /**
+   * M-Pesa: STK prompt via Paystack. The webhook normally flips posPayments →
+   * paid, but the Paystack business is shared with other products and Paystack
+   * allows only one webhook URL per business, so those events may never reach
+   * us. We also poll verifyPosPayment, which writes the same doc — the listener
+   * below stays the single path that completes the sale either way.
+   */
   const startStkPayment = async () => {
     if (!phone.trim()) { toast({ title: "Enter the customer's phone number", variant: "destructive" }); return; }
     const saleId = makeId("sale");
@@ -277,12 +295,15 @@ export default function POS() {
         return;
       }
       setStk({ status: "waiting", saleId });
+      stkPoll.current = setInterval(() => {
+        // Fire-and-forget: this only flips the doc; the listener completes the sale.
+        db.functions.invoke("verifyPosPayment", { saleId }).catch(() => {});
+      }, 5000);
       stkUnsub.current = onSnapshot(doc(firestore, "posPayments", saleId), async (snap) => {
         const d = snap.data();
         if (!d) return;
         if (d.status === "paid") {
-          stkUnsub.current?.();
-          stkUnsub.current = null;
+          stopStkWatch();
           setStk({ status: "paid", saleId, receipt: d.receipt });
           try {
             await completeSale(saleId, "mpesa", d.receipt, cartSnapshot, ctx);
@@ -291,13 +312,13 @@ export default function POS() {
           }
           setProcessing(false);
         } else if (d.status === "failed") {
-          stkUnsub.current?.();
-          stkUnsub.current = null;
+          stopStkWatch();
           setStk({ status: "failed", error: d.error || "Customer did not complete payment." });
           setProcessing(false);
         }
       });
     } catch (e) {
+      stopStkWatch();
       setStk({ status: "failed", error: e.message });
       setProcessing(false);
       toast({ title: "Could not send M-Pesa prompt", description: e.message, variant: "destructive" });
@@ -305,8 +326,7 @@ export default function POS() {
   };
 
   const cancelStk = () => {
-    stkUnsub.current?.();
-    stkUnsub.current = null;
+    stopStkWatch();
     setStk({ status: "idle" });
     setProcessing(false);
   };

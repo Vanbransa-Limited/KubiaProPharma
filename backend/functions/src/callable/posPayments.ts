@@ -2,8 +2,9 @@ import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https
 import { z } from "zod";
 import { db, FieldValue } from "../lib/firebase";
 import { requireActor } from "../lib/auth";
-import { chargeMobileMoney } from "../lib/paystack";
+import { chargeMobileMoney, verifyTransaction } from "../lib/paystack";
 import { PAYSTACK_SECRET_KEY } from "../lib/secrets";
+import { APP_TAG } from "../lib/config";
 
 const Input = z.object({
   saleId: z.string().min(6).max(120),
@@ -55,7 +56,7 @@ export const initiatePosPayment = onCall(
         amountCents,
         phone: msisdn,
         reference,
-        metadata: { orgId: actor.orgId, saleId, kind: "pos_sale", uid: actor.uid },
+        metadata: { app: APP_TAG, orgId: actor.orgId, saleId, kind: "pos_sale", uid: actor.uid },
       });
       // Stub mode: no webhook will arrive locally, so simulate the confirmation
       // to keep the whole flow testable on the emulator without a key.
@@ -85,3 +86,49 @@ function parse(data: unknown) {
   if (!r.success) throw new HttpsError("invalid-argument", r.error.issues.map((i) => i.message).join("; "));
   return r.data;
 }
+
+const VerifyInput = z.object({ saleId: z.string().min(6).max(120) });
+
+/**
+ * Poll Paystack for an in-store STK charge instead of waiting on the webhook.
+ *
+ * The Paystack business is shared with other products and Paystack allows only
+ * one webhook URL per business, so our webhook may never receive these events.
+ * Without this the till would wait forever on a payment the customer already
+ * made. Writes the same `posPayments/{saleId}` doc the webhook writes, so the
+ * POS client's existing listener completes the sale through one code path.
+ */
+export const verifyPosPayment = onCall(
+  { secrets: [PAYSTACK_SECRET_KEY] },
+  async (req: CallableRequest) => {
+    const actor = requireActor(req);
+    const r = VerifyInput.safeParse(req.data);
+    if (!r.success) throw new HttpsError("invalid-argument", "A saleId is required.");
+    const { saleId } = r.data;
+
+    const ref = db.collection("posPayments").doc(saleId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "No payment was started for this sale.");
+    const doc = snap.data() ?? {};
+    if (doc.orgId !== actor.orgId) {
+      throw new HttpsError("permission-denied", "Payment belongs to another organization.");
+    }
+    if (doc.status === "paid") return { status: "paid", receipt: doc.receipt ?? null };
+
+    const result = await verifyTransaction(String(doc.paystack_reference ?? `pos_${saleId}`));
+    if (result.status !== "success") return { status: doc.status ?? "pending" };
+
+    // Confirm the charge really is ours before crediting the sale — a shared
+    // Paystack business means a reference could belong to a sibling product.
+    const md = (result.metadata ?? {}) as Record<string, unknown>;
+    if (md.app !== APP_TAG || (md.orgId && md.orgId !== actor.orgId)) {
+      throw new HttpsError("permission-denied", "Payment does not belong to this application.");
+    }
+
+    await ref.set(
+      { status: "paid", receipt: result.reference, channel: "mobile_money", updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+    return { status: "paid", receipt: result.reference };
+  },
+);

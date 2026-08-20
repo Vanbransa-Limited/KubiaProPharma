@@ -3,7 +3,7 @@ import { sendEmail } from "../lib/email";
 import { escapeHtml } from "../lib/format";
 import { initializeTransaction } from "../lib/paystack";
 import { CYCLE_MONTHS, BillingCycle } from "../lib/plans";
-import { APP_BASE_URL } from "../lib/config";
+import { APP_BASE_URL, APP_TAG } from "../lib/config";
 import { randomUUID } from "crypto";
 
 const BILLING_FROM = "KubiaProPharma <billing@vitakubia.com>";
@@ -144,6 +144,7 @@ export async function notifyOverdue(orgId: string) {
       reference,
       callbackUrl: `${APP_BASE_URL.value()}/billing?ref=${reference}`,
       metadata: {
+        app: APP_TAG,
         orgId,
         plan_id: sub.plan_id,
         plan_name: sub.plan_name,

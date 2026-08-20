@@ -2,6 +2,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/v2";
 import { verifyWebhookSignature } from "../lib/paystack";
 import { applySubscriptionCharge } from "../core/subscriptions";
+import { APP_TAG } from "../lib/config";
 import { BillingCycle } from "../lib/plans";
 import { PAYSTACK_SECRET_KEY } from "../lib/secrets";
 
@@ -44,6 +45,7 @@ export const paystackWebhook = onRequest(
 
 async function handleChargeSuccess(data: Record<string, any>): Promise<void> {
   const md = (data.metadata as Record<string, any>) || {};
+  if (!isOurs(md, data.reference)) return;
   const orgId = md.orgId;
   const reference = data.reference as string | undefined;
 
@@ -63,7 +65,7 @@ async function handleChargeSuccess(data: Record<string, any>): Promise<void> {
     return;
   }
 
-  if (!orgId || !md.plan_id || !reference) {
+  if (md.kind !== "subscription" || !orgId || !md.plan_id || !reference) {
     logger.warn("charge.success missing orgId/plan_id/reference", { reference, md });
     return;
   }
@@ -83,6 +85,7 @@ async function handleChargeSuccess(data: Record<string, any>): Promise<void> {
 /** Mark a failed in-store STK attempt so the POS client can offer a retry. */
 async function handleChargeFailed(data: Record<string, any>): Promise<void> {
   const md = (data.metadata as Record<string, any>) || {};
+  if (!isOurs(md, data.reference)) return;
   if (md.kind !== "pos_sale" || !md.saleId) return;
   const { db, FieldValue } = await import("../lib/firebase");
   await db.collection("posPayments").doc(String(md.saleId)).set(
@@ -93,4 +96,20 @@ async function handleChargeFailed(data: Record<string, any>): Promise<void> {
     },
     { merge: true },
   );
+}
+
+/**
+ * The Paystack business is shared with other products and Paystack allows only
+ * one webhook URL per business, so this endpoint receives their events too.
+ * Act only on transactions this app created.
+ *
+ * `metadata.app` is the authoritative check; the reference-prefix fallback
+ * covers charges created before the tag existed. Anything else is another
+ * product's traffic and is silently ignored — it is not an error here.
+ */
+function isOurs(md: Record<string, any>, reference: unknown): boolean {
+  if (md.app === APP_TAG) return true;
+  if (md.app) return false; // tagged, but not ours
+  const ref = typeof reference === "string" ? reference : "";
+  return /^(pos|sub|renew)_/.test(ref);
 }
