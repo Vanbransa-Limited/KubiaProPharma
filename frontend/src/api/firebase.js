@@ -19,7 +19,7 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const firestore = getFirestore(app);
 export const storage = getStorage(app);
-export const functions = getFunctions(app, env.VITE_FIREBASE_FUNCTIONS_REGION || 'europe-west1');
+export const functions = getFunctions(app, env.VITE_FIREBASE_FUNCTIONS_REGION || 'africa-south1');
 
 if (env.VITE_USE_EMULATORS === 'true') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });

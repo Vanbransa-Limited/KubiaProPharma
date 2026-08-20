@@ -8,7 +8,7 @@ admin.initializeApp({ projectId: "demo-kubia" });
 const db = admin.firestore();
 
 const PROJECT = "demo-kubia";
-const REGION = "europe-west1";
+const REGION = "africa-south1";
 const UID = "admin-uid";
 const FN_BASE = `http://127.0.0.1:5001/${PROJECT}/${REGION}`;
 

@@ -1,6 +1,8 @@
 #env
 .env
 .env.*
+# Keep the template — it records which vars a build needs.
+!.env.example
 
 # Logs
 /logs

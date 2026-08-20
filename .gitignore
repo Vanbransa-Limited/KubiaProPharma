@@ -14,6 +14,9 @@ yarn-error.log*
 # Environment / secrets
 .env
 .env.*
+# ...but the template belongs in the repo: it is the only record of which
+# variables a build needs, and a production build without them ships a blank page.
+!.env.example
 .secret.local
 .runtimeconfig.json
 

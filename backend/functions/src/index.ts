@@ -1,8 +1,11 @@
 import { setGlobalOptions } from "firebase-functions/v2/options";
 
-// europe-west1 is the closest low-latency region to Kenya with full Firestore +
-// Functions support. Adjust if you provision Firestore in a different location.
-setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
+// africa-south1 (Johannesburg) is the closest region to East Africa: ~52ms from
+// Nairobi, versus ~134ms to europe-west1 and ~215ms+ to the US. Firestore lives
+// in the same region, so callables do not pay a cross-continent hop per query.
+// Keep this in sync with the Firestore database location and with the frontend's
+// VITE_FIREBASE_FUNCTIONS_REGION.
+setGlobalOptions({ region: "africa-south1", maxInstances: 10 });
 
 // ---- Callable functions ----
 export { processSale } from "./callable/processSale";

@@ -85,7 +85,7 @@ POS STK confirmation needs a tunnel:
 ```bash
 cloudflared tunnel --url http://localhost:5001
 # then paste into Paystack dashboard → Settings → API Keys & Webhooks → Test Webhook URL:
-#   https://<random>.trycloudflare.com/demo-kubia/europe-west1/paystackWebhook
+#   https://<random>.trycloudflare.com/demo-kubia/africa-south1/paystackWebhook
 ```
 
 The tunnel URL is ephemeral — re-paste it after each restart. Without a tunnel the

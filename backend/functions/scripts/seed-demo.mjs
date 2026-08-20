@@ -24,7 +24,7 @@ const ORG = "org1";
 const UID = "admin-uid";
 const SHIFT = "S2";
 const PROJECT = "demo-kubia";
-const REGION = "europe-west1";
+const REGION = "africa-south1";
 const FN_BASE = `http://127.0.0.1:5001/${PROJECT}/${REGION}`;
 
 const KES = (shillings) => Math.round(shillings * 100); // -> cents
