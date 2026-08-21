@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Package, Plus, Search, Edit2, Trash2, AlertTriangle, QrCode, ShieldCheck, XCircle, ImageIcon, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export default function Products() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState([]);
+  const [classFilter, setClassFilter] = useState([]);
+  const [statusFilter, setStatusFilter] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
   const [form, setForm] = useState(emptyProduct);
@@ -75,8 +78,10 @@ export default function Products() {
 
   const filtered = products.filter(p => {
     const matchSearch = !search || p.name?.toLowerCase().includes(search.toLowerCase()) || p.sku?.toLowerCase().includes(search.toLowerCase()) || p.generic_name?.toLowerCase().includes(search.toLowerCase());
-    const matchCat = categoryFilter === "all" || p.category === categoryFilter;
-    return matchSearch && matchCat;
+    const matchCat = !categoryFilter.length || categoryFilter.includes(p.category);
+    const matchClass = !classFilter.length || classFilter.includes(p.uk_legal_classification || "GSL");
+    const matchStatus = !statusFilter.length || statusFilter.includes(p.status);
+    return matchSearch && matchCat && matchClass && matchStatus;
   });
 
   const openNew = () => { setEditProduct(null); setForm(emptyProduct); setShowForm(true); };
@@ -138,98 +143,148 @@ export default function Products() {
       ]} />
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
       </div>
 
       {/* Table */}
-      <div className="bg-card rounded-2xl border overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="text-left p-3 font-semibold text-muted-foreground">Product</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">SKU</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Category</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">MRP</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Price</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Stock</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Class</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Status</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No products found</td></tr>
-              ) : filtered.map(p => (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="p-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-secondary/70 grid place-items-center overflow-hidden flex-shrink-0">
-                        {p.image_url
-                          ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
-                          : <ImageIcon className="w-4 h-4 text-muted-foreground" />}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">{p.name}</p>
-                        {p.generic_name && <p className="text-xs text-muted-foreground truncate">{p.generic_name}</p>}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="p-3 font-mono text-xs">{p.sku}</td>
-                  <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-secondary text-xs font-medium">{p.category}</span></td>
-                  <td className="p-3 text-right tabular-nums">KSh {(p.mrp || 0).toLocaleString()}</td>
-                  <td className="p-3 text-right font-semibold tabular-nums">KSh {(p.selling_price || 0).toLocaleString()}</td>
-                  <td className="p-3 text-right">
-                    <span className={`font-semibold tabular-nums ${(p.current_stock || 0) <= 0 ? "text-danger" : (p.current_stock || 0) <= (p.reorder_level || 10) ? "text-warning" : "text-success"}`}>
-                      {p.current_stock || 0}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    <div className="flex flex-col gap-1 items-start">
-                      <Pill dot={false} tone={p.uk_legal_classification === "POM" ? "danger" : p.uk_legal_classification === "P" ? "warning" : "success"}>
-                        {p.uk_legal_classification || "GSL"}
-                      </Pill>
-                      {p.uk_cd_schedule && p.uk_cd_schedule !== "none" && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">
-                          {(p.uk_cd_schedule || "").toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="p-3">
-                    <Pill tone={p.status === "active" ? "success" : "muted"}>{p.status}</Pill>
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => { setQrValue(p.sku); setQrTitle(`${p.name} — ${p.sku}`); setShowQr(true); }} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="QR code">
-                        <QrCode className="w-3.5 h-3.5 text-primary" />
-                      </button>
-                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="Edit">
-                        <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
-                      </button>
-                      <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors" title="Delete">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        columns={[
+          {
+            key: "name",
+            header: "Product",
+            render: (p) => (
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-secondary/70 grid place-items-center overflow-hidden flex-shrink-0">
+                  {p.image_url
+                    ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
+                    : <ImageIcon className="w-4 h-4 text-muted-foreground" />}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{p.name}</p>
+                  {p.generic_name && <p className="text-xs text-muted-foreground truncate">{p.generic_name}</p>}
+                </div>
+              </div>
+            ),
+          },
+          { key: "sku", header: "SKU", className: "font-mono text-xs", render: (p) => p.sku },
+          {
+            key: "category",
+            header: "Category",
+            render: (p) => <span className="px-2 py-0.5 rounded-full bg-secondary text-xs font-medium">{p.category}</span>,
+            filter: {
+              label: "Category",
+              values: categoryFilter,
+              onValuesChange: setCategoryFilter,
+              searchable: true,
+              options: facetOptions(products, (p) => p.category),
+            },
+          },
+          {
+            key: "mrp",
+            header: "MRP",
+            headClassName: "text-right",
+            className: "text-right tabular-nums",
+            render: (p) => "KSh " + (p.mrp || 0).toLocaleString(),
+          },
+          {
+            key: "price",
+            header: "Price",
+            headClassName: "text-right",
+            className: "text-right font-semibold tabular-nums",
+            render: (p) => "KSh " + (p.selling_price || 0).toLocaleString(),
+          },
+          {
+            key: "stock",
+            header: "Stock",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (p) => (
+              <span className={`font-semibold tabular-nums ${(p.current_stock || 0) <= 0 ? "text-danger" : (p.current_stock || 0) <= (p.reorder_level || 10) ? "text-warning" : "text-success"}`}>
+                {p.current_stock || 0}
+              </span>
+            ),
+          },
+          {
+            key: "class",
+            header: "Class",
+            render: (p) => (
+              <div className="flex flex-col gap-1 items-start">
+                <Pill dot={false} tone={p.uk_legal_classification === "POM" ? "danger" : p.uk_legal_classification === "P" ? "warning" : "success"}>
+                  {p.uk_legal_classification || "GSL"}
+                </Pill>
+                {p.uk_cd_schedule && p.uk_cd_schedule !== "none" && (
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">
+                    {(p.uk_cd_schedule || "").toUpperCase()}
+                  </span>
+                )}
+              </div>
+            ),
+            filter: {
+              label: "Class",
+              values: classFilter,
+              onValuesChange: setClassFilter,
+              options: facetOptions(products, (p) => p.uk_legal_classification || "GSL"),
+            },
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (p) => <Pill tone={p.status === "active" ? "success" : "muted"}>{p.status}</Pill>,
+            filter: {
+              label: "Status",
+              values: statusFilter,
+              onValuesChange: setStatusFilter,
+              options: facetOptions(products, (p) => p.status),
+            },
+          },
+          {
+            key: "actions",
+            header: "Actions",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (p) => (
+              <div className="flex items-center justify-end gap-1">
+                <button onClick={() => { setQrValue(p.sku); setQrTitle(`${p.name} — ${p.sku}`); setShowQr(true); }} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="QR code">
+                  <QrCode className="w-3.5 h-3.5 text-primary" />
+                </button>
+                <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="Edit">
+                  <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                </button>
+                <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors" title="Delete">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ),
+          },
+        ]}
+        renderCard={(p) => (
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-lg bg-secondary/70 grid place-items-center overflow-hidden flex-shrink-0">
+              {p.image_url
+                ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
+                : <ImageIcon className="w-4 h-4 text-muted-foreground" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold truncate">{p.name}</p>
+              <p className="text-[12px] text-muted-foreground truncate">{p.sku} · {p.category}</p>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="font-bold tabular-nums text-[13px]">KSh {(p.selling_price || 0).toLocaleString()}</span>
+                <span className={`text-[11.5px] font-semibold ${(p.current_stock || 0) <= 0 ? "text-danger" : (p.current_stock || 0) <= (p.reorder_level || 10) ? "text-warning" : "text-success"}`}>
+                  {p.current_stock || 0} in stock
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-secondary"><Edit2 className="w-3.5 h-3.5 text-muted-foreground" /></button>
+              <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger"><Trash2 className="w-3.5 h-3.5" /></button>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No products found</div>}
+      />
 
       {/* Form Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
