@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { X, AlertCircle } from "lucide-react";
+import { toUserMessage } from "@/lib/errors";
 
 export default function QRScanner({ open, onScan, onClose }) {
   const videoRef = useRef(null);
@@ -32,7 +33,7 @@ export default function QRScanner({ open, onScan, onClose }) {
           scanLoop();
         }
       } catch (e) {
-        setError(e.message || "Could not access camera");
+        setError(toUserMessage(e, "Could not access camera"));
       }
     };
 

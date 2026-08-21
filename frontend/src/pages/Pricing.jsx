@@ -4,6 +4,7 @@ import { Check, Loader2, Users, Sparkles, Building2, CheckCircle2 } from "lucide
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 const BILLING_CYCLES = [
   { id: "monthly", label: "Monthly", discount: 0 },
@@ -121,7 +122,7 @@ export default function Pricing() {
     } catch (e) {
       toast({
         title: "Checkout failed",
-        description: e.message || "Could not start checkout. Please try again.",
+        description: toUserMessage(e) || "Could not start checkout. Please try again.",
         variant: "destructive",
       });
     } finally {

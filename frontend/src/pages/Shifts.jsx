@@ -12,6 +12,7 @@ import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 
 export default function Shifts() {
@@ -44,7 +45,7 @@ export default function Shifts() {
       setStaff((users || []).filter((u) => u.status !== "removed"));
       const open = s.find(sh => sh.status === "open");
       setActiveShift(open || null);
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
     finally { setLoading(false); }
   };
 
@@ -61,7 +62,7 @@ export default function Shifts() {
       setShowOpen(false);
       setOpenForm({ cashier_uid: "", cashier_name: "", opening_float: "" });
       load();
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
   };
 
   const computeShiftData = (shift) => {
@@ -103,7 +104,7 @@ export default function Shifts() {
       setShowClose(false);
       setCloseForm({ closing_float: "", notes: "" });
       load();
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
     finally { setClosing(false); }
   };
 

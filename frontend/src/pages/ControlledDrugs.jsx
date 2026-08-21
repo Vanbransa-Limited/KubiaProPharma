@@ -12,6 +12,7 @@ import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 const TXN_TYPES = ["received", "dispensed", "destroyed", "returned", "adjusted"];
 
@@ -35,7 +36,7 @@ export default function ControlledDrugs() {
         db.entities.Product.filter({ is_controlled: true }),
       ]);
       setLogs(l); setProducts(p);
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
     finally { setLoading(false); }
   };
 
@@ -62,7 +63,7 @@ export default function ControlledDrugs() {
       setShowAdd(false);
       setForm({ product_id: "", product_name: "", batch_no: "", cd_schedule: "", transaction_type: "dispensed", quantity: "", patient_name: "", prescriber_name: "", pharmacist_name: "", transaction_date: moment().format("YYYY-MM-DDTHH:mm"), reference: "", notes: "" });
       load();
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
   };
 
   // The controlled-drug register is a legal, append-only record — entries cannot

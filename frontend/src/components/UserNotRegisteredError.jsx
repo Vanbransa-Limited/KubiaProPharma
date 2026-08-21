@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toUserMessage } from "@/lib/errors";
 
 export default function UserNotRegisteredError() {
   const { user, logout } = useAuth();
@@ -26,7 +27,7 @@ export default function UserNotRegisteredError() {
       await refreshClaims();
       window.location.href = '/dashboard';
     } catch (err) {
-      setError(err.message || 'Could not complete setup');
+      setError(toUserMessage(err, 'Could not complete setup'));
     } finally {
       setLoading(false);
     }

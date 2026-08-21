@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 const emptyCustomer = { name: "", phone: "", email: "", address: "", notes: "" };
 
@@ -52,7 +53,7 @@ export default function Customers() {
       setShowForm(false);
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setSaving(false); }
   };
 

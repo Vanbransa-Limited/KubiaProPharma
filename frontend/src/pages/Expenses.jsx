@@ -11,6 +11,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 const CATEGORIES = ["rent", "utilities", "salaries", "supplies", "marketing", "maintenance", "insurance", "fees", "other"];
 
@@ -29,7 +30,7 @@ export default function Expenses() {
     try {
       const data = await db.entities.Expense.list("-date", 200);
       setExpenses(data);
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
     finally { setLoading(false); }
   };
 
@@ -40,7 +41,7 @@ export default function Expenses() {
       setShowAdd(false);
       setForm({ category: "rent", description: "", amount: "", date: moment().format("YYYY-MM-DD"), vendor: "", payment_method: "cash", reference: "", notes: "" });
       load();
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
   };
 
   const remove = async (id) => {

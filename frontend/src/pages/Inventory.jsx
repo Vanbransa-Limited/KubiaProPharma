@@ -16,6 +16,7 @@ import QRCodeDisplay from "@/components/shared/QRCodeDisplay";
 import AdjustStockDialog from "@/components/shared/AdjustStockDialog";
 import InventoryAuditLog from "@/components/shared/InventoryAuditLog";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 export default function Inventory() {
   const [batches, setBatches] = useState([]);
@@ -104,7 +105,7 @@ export default function Inventory() {
       setShowForm(false);
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setSaving(false); }
   };
 

@@ -7,6 +7,7 @@ import { Brain, TrendingUp, Package, AlertTriangle, RefreshCw, Sparkles, Shoppin
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 const cardClass = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
@@ -28,7 +29,7 @@ export default function DemandForecasting() {
         setSales(s);
         setProducts(p);
       } catch (e) {
-        toast({ title: "Error", description: e.message, variant: "destructive" });
+        toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
       } finally {
         setLoading(false);
       }
@@ -144,7 +145,7 @@ Return as JSON with this schema:
       setForecast(res);
       toast({ title: "Forecast generated", description: `${res.products?.length || 0} products analyzed` });
     } catch (e) {
-      toast({ title: "Analysis failed", description: e.message, variant: "destructive" });
+      toast({ title: "Analysis failed", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setAnalyzing(false);
     }

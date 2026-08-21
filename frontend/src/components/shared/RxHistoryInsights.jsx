@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { db } from "@/api/adapter";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from "recharts";
-import { Loader2, Sparkles, TrendingUp, Clock, RefreshCw, FileText } from "lucide-react";
+import { Loader2, Sparkles, TrendingUp, Clock, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
 import moment from "moment";

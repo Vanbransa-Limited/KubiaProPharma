@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Building,
-  CreditCard,
   Loader2,
   ShieldCheck,
   TrendingUp,

@@ -4,7 +4,6 @@ import { db } from "@/api/adapter";
 import { Search, Printer, Tag, Check, Package, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
@@ -16,7 +15,6 @@ export default function ShelfLabels() {
   const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
   const [selected, setSelected] = useState(new Set());
   const [slCategoryFilter, setSlCategoryFilter] = useState([]);
   const { toast } = useToast();
@@ -36,11 +34,10 @@ export default function ShelfLabels() {
     load();
   }, []);
 
-  const categories = [...new Set(products.map(p => p.category).filter(Boolean))].sort();
 
   const filtered = products.filter(p => {
     const matchSearch = !search || p.name?.toLowerCase().includes(search.toLowerCase()) || p.sku?.toLowerCase().includes(search.toLowerCase());
-    const matchCat = categoryFilter === "all" || p.category === categoryFilter;
+    const matchCat = !slCategoryFilter.length || slCategoryFilter.includes(p.category || "—");
     return matchSearch && matchCat;
   });
 
@@ -150,13 +147,6 @@ export default function ShelfLabels() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search by name or SKU..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
         <Button variant="outline" onClick={selectAllVisible} className="gap-2">
           <Check className="w-4 h-4" />
           {selected.size === filtered.length && filtered.length > 0 ? "Deselect All" : "Select All"}
@@ -164,7 +154,7 @@ export default function ShelfLabels() {
       </div>
 
       <DataTable
-        rows={filtered.filter((p) => !slCategoryFilter.length || slCategoryFilter.includes(p.category || "—"))}
+        rows={filtered}
         selection={{
           selected: [...selected],
           onChange: (ids) => setSelected(new Set(ids)),

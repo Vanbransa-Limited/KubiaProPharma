@@ -14,6 +14,7 @@ import ProfitabilityReport from "@/components/shared/ProfitabilityReport";
 import CreditSalesWidget from "@/components/shared/CreditSalesWidget";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 // Warm brand ramp for categorical viz.
 const COLORS = ["#F4711E", "#F0A93A", "#D3560C", "#3F8F62", "#9A5B2E", "#E8574A"];
@@ -96,7 +97,7 @@ export default function Dashboard() {
         toast({ title: "Auto-reorder", description: res.data?.message || "No products below reorder level" });
       }
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setReordering(false); }
   };
 

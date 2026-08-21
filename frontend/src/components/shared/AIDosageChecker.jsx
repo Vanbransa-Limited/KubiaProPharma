@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { db } from "@/api/adapter";
-import { ShieldCheck, Loader2, Plus, Trash2, AlertTriangle, CheckCircle2, User, Activity } from "lucide-react";
+import { ShieldCheck, Loader2, Plus, Trash2, AlertTriangle, User, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import ReactMarkdown from "react-markdown";
+import { toUserMessage } from "@/lib/errors";
 
 export default function AIDosageChecker({ products = [] }) {
   const [patient, setPatient] = useState({ age: "", weight: "", gender: "male", conditions: "", allergies: "", pregnancy: false });
@@ -61,7 +62,7 @@ Be specific and clinical. If a dosage seems unsafe, state the recommended range.
       const response = await db.integrations.Core.InvokeLLM({ prompt });
       setResult(typeof response === "string" ? response : response?.output || JSON.stringify(response));
     } catch (e) {
-      setError(e.message || "Check failed");
+      setError(toUserMessage(e, "Check failed"));
     } finally {
       setLoading(false);
     }

@@ -12,6 +12,7 @@ import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
@@ -132,7 +133,7 @@ export default function Returns() {
       setSelectedSale(null);
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setProcessing(false); }
   };
 

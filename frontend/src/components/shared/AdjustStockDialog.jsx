@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 const ADJUSTMENT_REASONS = [
   { value: "damage", label: "Damaged stock" },
@@ -68,7 +69,7 @@ export default function AdjustStockDialog({ batch, products, open, onClose, onAd
       return;
 
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setSaving(false); }
   };
 

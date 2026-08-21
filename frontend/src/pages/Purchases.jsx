@@ -12,6 +12,7 @@ import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 
 const statusTone = (s) =>
@@ -95,7 +96,7 @@ export default function Purchases() {
       setForm({ supplier_id: "", items: [], expected_date: "", notes: "" });
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setSaving(false); }
   };
 
@@ -106,7 +107,7 @@ export default function Purchases() {
       toast({ title: "PO sent to supplier", description: "Email will be delivered shortly" });
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 
@@ -117,7 +118,7 @@ export default function Purchases() {
       toast({ title: "Order marked as received" });
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 

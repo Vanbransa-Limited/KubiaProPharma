@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pill } from 'lucide-react';
+import { toUserMessage } from "@/lib/errors";
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -21,7 +22,7 @@ export default function Login() {
       // Land on '/' so HomeRoute redirects by role (cashier/pharmacist → POS, admin → dashboard).
       window.location.href = '/';
     } catch (err) {
-      setError(err.message || 'Invalid credentials');
+      setError(toUserMessage(err, 'Invalid credentials'));
     } finally {
       setLoading(false);
     }

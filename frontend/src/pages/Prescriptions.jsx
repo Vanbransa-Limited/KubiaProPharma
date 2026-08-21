@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useToast } from "@/components/ui/use-toast";
 import StatStrip from "@/components/shared/StatStrip";
 import { Upload, Camera, Search, Loader2, FileText, CheckCircle2, Clock, XCircle, Link2, Trash2, Eye, X } from "lucide-react";
+import { toUserMessage } from "@/lib/errors";
 
 const STATUS_CONFIG = {
   pending: { label: "Pending", icon: Clock, className: "bg-warning/10 text-warning" },
@@ -58,7 +59,7 @@ export default function Prescriptions() {
       setCustomers(c);
       setSales(s);
     } catch (e) {
-      toast({ title: "Load failed", description: e.message, variant: "destructive" });
+      toast({ title: "Load failed", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -71,7 +72,7 @@ export default function Prescriptions() {
       const { file_url } = await db.integrations.Core.UploadFile({ file });
       setPreviewImage(file_url);
     } catch (e) {
-      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+      toast({ title: "Upload failed", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setUploading(false);
     }
@@ -102,7 +103,7 @@ export default function Prescriptions() {
       toast({ title: "Prescription saved", description: `Linked to ${customer.name}` });
       resetForm();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setUploading(false);
     }
@@ -121,7 +122,7 @@ export default function Prescriptions() {
       setDetailRx(updated);
       toast({ title: `Marked as ${status}` });
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 
@@ -137,7 +138,7 @@ export default function Prescriptions() {
       setDetailRx(updated);
       toast({ title: "Linked to sale", description: `Invoice ${sale.invoice_number}` });
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setLinking(false);
     }
@@ -151,7 +152,7 @@ export default function Prescriptions() {
       setDetailRx(null);
       toast({ title: "Prescription deleted" });
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 

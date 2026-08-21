@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useToast } from "@/components/ui/use-toast";
 import StatStrip from "@/components/shared/StatStrip";
 import { Plus, Tag, Percent, Banknote, Pencil, Trash2, Copy, CheckCircle2, Clock } from "lucide-react";
+import { toUserMessage } from "@/lib/errors";
 
 const CATEGORIES = ["Tablets", "Capsules", "Syrups", "Injections", "Ointments", "Drops", "Surgical", "OTC", "Supplements", "Personal Care", "Baby Care", "Other"];
 
@@ -47,7 +48,7 @@ export default function Discounts() {
       setDiscounts(d);
       setProducts(p);
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setLoading(false); }
   };
 
@@ -106,7 +107,7 @@ export default function Discounts() {
       setDialogOpen(false);
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 
@@ -117,7 +118,7 @@ export default function Discounts() {
       toast({ title: "Discount deleted" });
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 
@@ -128,7 +129,7 @@ export default function Discounts() {
       });
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 

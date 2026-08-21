@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 const CARD = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
@@ -60,7 +61,7 @@ export default function Billing() {
             toast({ title: "Payment not completed", description: `Status: ${res.status}`, variant: "destructive" });
           }
         } catch (e) {
-          toast({ title: "Could not verify payment", description: e.message, variant: "destructive" });
+          toast({ title: "Could not verify payment", description: toUserMessage(e), variant: "destructive" });
         }
         window.history.replaceState({}, "", "/billing");
       }
@@ -87,7 +88,7 @@ export default function Billing() {
         throw new Error("No checkout URL returned");
       }
     } catch (e) {
-      toast({ title: "Could not start payment", description: e.message || "Please try again.", variant: "destructive" });
+      toast({ title: "Could not start payment", description: toUserMessage(e) || "Please try again.", variant: "destructive" });
     } finally {
       setPayLoading(false);
     }

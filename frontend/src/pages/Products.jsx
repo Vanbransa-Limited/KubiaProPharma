@@ -14,6 +14,7 @@ import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import QRCodeDisplay from "@/components/shared/QRCodeDisplay";
 import { getVatPercentage, UK_VAT_LABELS } from "@/utils/vat";
+import { toUserMessage } from "@/lib/errors";
 
 const CATEGORIES = ["Tablets", "Capsules", "Syrups", "Injections", "Ointments", "Drops", "Surgical", "OTC", "Supplements", "Personal Care", "Baby Care", "Other"];
 
@@ -59,7 +60,7 @@ export default function Products() {
       setForm(prev => ({ ...prev, image_url: file_url }));
       toast({ title: "Image uploaded" });
     } catch (err) {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+      toast({ title: "Upload failed", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setUploadingImage(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -104,7 +105,7 @@ export default function Products() {
       setShowForm(false);
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setSaving(false); }
   };
 

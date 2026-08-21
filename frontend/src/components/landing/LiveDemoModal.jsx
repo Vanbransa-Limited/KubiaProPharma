@@ -8,12 +8,9 @@ import {
   Plus,
   Receipt,
   CheckCircle2,
-  AlertTriangle,
   Scan,
   Sparkles,
   Zap,
-  DollarSign,
-  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import confetti from "canvas-confetti";

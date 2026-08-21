@@ -1,9 +1,10 @@
 import React, { useState, useRef } from "react";
 import PageHeader from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Upload, FileText, Download, Trash2, GripVertical, X, FileImage, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
+import { Upload, FileText, Download, Trash2, GripVertical, FileImage, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { jsPDF } from "jspdf";
+import { toUserMessage } from "@/lib/errors";
 
 export default function FileToPDF() {
   const [files, setFiles] = useState([]);
@@ -96,7 +97,7 @@ export default function FileToPDF() {
       setPdfUrl(url);
       toast({ title: "PDF created", description: `${files.length} page(s) converted successfully` });
     } catch (e) {
-      toast({ title: "Conversion failed", description: e.message, variant: "destructive" });
+      toast({ title: "Conversion failed", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setConverting(false);
     }

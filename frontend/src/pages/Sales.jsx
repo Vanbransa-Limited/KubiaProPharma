@@ -10,6 +10,7 @@ import Pill from "@/components/shared/Pill";
 import InvoiceDialog from "@/components/shared/InvoiceDialog";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 export default function Sales() {
   const [sales, setSales] = useState([]);
@@ -67,7 +68,7 @@ export default function Sales() {
       toast({ title: "Return processed" });
       load();
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 

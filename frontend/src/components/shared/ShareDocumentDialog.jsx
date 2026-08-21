@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { Upload, Loader2, Send, Paperclip, X } from "lucide-react";
+import { toUserMessage } from "@/lib/errors";
 
 export default function ShareDocumentDialog({ open, onOpenChange, hospital }) {
   const [toEmail, setToEmail] = useState("");
@@ -35,7 +36,7 @@ export default function ShareDocumentDialog({ open, onOpenChange, hospital }) {
       setFileUrl(file_url);
       setFileName(file.name);
     } catch (e) {
-      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+      toast({ title: "Upload failed", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setUploading(false);
     }

@@ -2,11 +2,12 @@
 import { useState, useEffect } from "react";
 
 const TOAST_LIMIT = 3;
+// Closing is immediate; auto-dismiss animates out first.
 // How long a dismissed toast stays mounted (exit animation), then it's removed.
-const TOAST_REMOVE_DELAY = 300;
+const TOAST_REMOVE_DELAY = 150;
 // Auto-dismiss: default lifetime per toast; errors stay a little longer.
-const TOAST_AUTO_DISMISS = 3500;
-const TOAST_AUTO_DISMISS_DESTRUCTIVE = 6000;
+const TOAST_AUTO_DISMISS = 2500;
+const TOAST_AUTO_DISMISS_DESTRUCTIVE = 4000;
 
 const actionTypes = {
   ADD_TOAST: "ADD_TOAST",
@@ -146,9 +147,12 @@ function toast({ duration, ...props }) {
     setTimeout(dismiss, lifetime);
   }
 
+  const remove = () => dispatch({ type: actionTypes.REMOVE_TOAST, toastId: id });
+
   return {
     id,
     dismiss,
+    remove,
     update,
   };
 }
@@ -170,6 +174,8 @@ function useToast() {
     ...state,
     toast,
     dismiss: (toastId) => dispatch({ type: actionTypes.DISMISS_TOAST, toastId }),
+    // Used by the close button: no exit animation, no lingering row.
+    remove: (toastId) => dispatch({ type: actionTypes.REMOVE_TOAST, toastId }),
   };
 }
 

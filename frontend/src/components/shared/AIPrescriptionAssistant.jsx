@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { db } from "@/api/adapter";
-import { Sparkles, Loader2, Pill, AlertTriangle, CheckCircle2, FileSearch, Stethoscope, RefreshCw } from "lucide-react";
+import { Sparkles, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
+import { toUserMessage } from "@/lib/errors";
 
 export default function AIPrescriptionAssistant({ imageUrl, products = [] }) {
   const [analysis, setAnalysis] = useState(null);
@@ -67,7 +68,7 @@ If any part of the prescription is illegible or unclear, flag it explicitly. Alw
 
       setAnalysis(typeof response === "string" ? response : response?.output || JSON.stringify(response));
     } catch (e) {
-      setError(e.message || "Failed to analyze prescription");
+      setError(toUserMessage(e, "Failed to analyze prescription"));
     } finally {
       setLoading(false);
     }

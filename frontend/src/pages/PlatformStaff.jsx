@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 // Kept in sync with PlatformRole in backend lib/auth.ts.
 const PLATFORM_ROLES = [
@@ -47,7 +48,7 @@ export default function PlatformStaff() {
       const res = await db.functions.invoke("listPlatformStaff");
       setStaff(res.staff || []);
     } catch (e) {
-      toast({ title: "Failed to load staff", description: e.message, variant: "destructive" });
+      toast({ title: "Failed to load staff", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -70,7 +71,7 @@ export default function PlatformStaff() {
       setEmail("");
       await load();
     } catch (err) {
-      toast({ title: "Could not assign role", description: err.message, variant: "destructive" });
+      toast({ title: "Could not assign role", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setAssigning(false);
     }
@@ -83,7 +84,7 @@ export default function PlatformStaff() {
       toast({ title: "Platform access revoked", description: member.email || member.uid });
       await load();
     } catch (err) {
-      toast({ title: "Could not revoke access", description: err.message, variant: "destructive" });
+      toast({ title: "Could not revoke access", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setBusyUid(null);
     }

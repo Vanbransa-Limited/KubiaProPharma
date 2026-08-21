@@ -8,6 +8,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 export default function Alerts() {
   const [alerts, setAlerts] = useState([]);
@@ -28,7 +29,7 @@ export default function Alerts() {
       }
       load();
     } catch (e) {
-      toast({ title: "Scan failed", description: e.message, variant: "destructive" });
+      toast({ title: "Scan failed", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setScanning(false);
     }

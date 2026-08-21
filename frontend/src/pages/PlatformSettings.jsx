@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/AuthContext";
 import { db } from "@/api/adapter";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 export default function PlatformSettings() {
   const { user } = useAuth();
@@ -25,7 +26,7 @@ export default function PlatformSettings() {
         const res = await db.functions.invoke("getPlatformSettings");
         setSettings(res.settings);
       } catch (e) {
-        toast({ title: "Failed to load settings", description: e.message, variant: "destructive" });
+        toast({ title: "Failed to load settings", description: toUserMessage(e), variant: "destructive" });
       } finally {
         setLoading(false);
       }
@@ -49,7 +50,7 @@ export default function PlatformSettings() {
       setSettings(res.settings);
       toast({ title: "Platform settings saved" });
     } catch (err) {
-      toast({ title: "Could not save settings", description: err.message, variant: "destructive" });
+      toast({ title: "Could not save settings", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setSaving(false);
     }

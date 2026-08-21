@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 function getSupportState(org) {
   if (org.subscriptionStatus === "past_due") return { key: "risk", label: "Billing risk", icon: AlertTriangle, tone: "text-amber-600" };
@@ -48,7 +49,7 @@ export default function PlatformSupport() {
       const res = await db.functions.invoke("listPlatformOrganizations");
       setOrganizations(res.organizations || []);
     } catch (e) {
-      toast({ title: "Failed to load organizations", description: e.message, variant: "destructive" });
+      toast({ title: "Failed to load organizations", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -87,7 +88,7 @@ export default function PlatformSupport() {
       setContactOrg(null);
       await load();
     } catch (err) {
-      toast({ title: "Could not log contact", description: err.message, variant: "destructive" });
+      toast({ title: "Could not log contact", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setLogging(false);
     }

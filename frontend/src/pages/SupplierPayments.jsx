@@ -11,6 +11,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
+import { toUserMessage } from "@/lib/errors";
 
 const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
@@ -35,7 +36,7 @@ export default function SupplierPayments() {
         db.entities.Supplier.list("-created_date", 100),
       ]);
       setPayments(p); setOrders(o); setSuppliers(s);
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
     finally { setLoading(false); }
   };
 
@@ -51,7 +52,7 @@ export default function SupplierPayments() {
       setShowAdd(false);
       setForm({ supplier_id: "", supplier_name: "", amount: "", payment_date: moment().format("YYYY-MM-DD"), payment_method: "bank", reference: "", po_id: "", po_number: "", notes: "" });
       load();
-    } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
+    } catch (e) { toast({ title: "Error", description: toUserMessage(e), variant: "destructive" }); }
   };
 
   const remove = async (id) => {

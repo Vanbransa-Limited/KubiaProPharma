@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { db } from "@/api/adapter";
-import { Sparkles, TrendingUp, AlertTriangle, Package, DollarSign, Lightbulb, Loader2, RefreshCw } from "lucide-react";
+import { Sparkles, AlertTriangle, Package, DollarSign, Lightbulb, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
+import { toUserMessage } from "@/lib/errors";
 
 export default function AIInsights({ sales, products, batches, periodLabel }) {
   const [insights, setInsights] = useState(null);
@@ -104,7 +105,7 @@ Be specific, data-driven, and practical. Use numbers from the data to support yo
 
       setInsights(typeof response === "string" ? response : response?.output || JSON.stringify(response));
     } catch (e) {
-      setError(e.message || "Failed to generate insights");
+      setError(toUserMessage(e, "Failed to generate insights"));
     } finally {
       setLoading(false);
     }

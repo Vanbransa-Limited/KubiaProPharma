@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pill } from 'lucide-react';
+import { toUserMessage } from "@/lib/errors";
 
 export default function ResetPassword() {
   const [password, setPassword] = useState('');
@@ -26,7 +27,7 @@ export default function ResetPassword() {
       await db.auth.confirmReset({ oobCode, newPassword: password });
       window.location.href = '/login';
     } catch (err) {
-      setError(err.message || 'Reset failed');
+      setError(toUserMessage(err, 'Reset failed'));
     } finally { setLoading(false); }
   };
 

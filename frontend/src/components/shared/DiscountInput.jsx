@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { db } from "@/api/adapter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tag, X, Check } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 export default function DiscountInput({ subtotal, onApply, onRemove, appliedDiscount }) {
   const [code, setCode] = useState("");
@@ -57,7 +58,7 @@ export default function DiscountInput({ subtotal, onApply, onRemove, appliedDisc
       toast({ title: "Discount applied", description: `${discount.name} — KSh ${discountAmount.toLocaleString()} off` });
       setCode("");
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setLoading(false);
     }

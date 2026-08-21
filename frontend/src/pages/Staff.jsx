@@ -11,6 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 const ROLES = [
   { value: "admin", label: "Admin" },
@@ -71,7 +72,7 @@ export default function Staff() {
       setOrgOwnerUid(org?.owner_uid || null);
       setIsOwner(!!org && org.owner_uid === user?.id);
     } catch (e) {
-      toast({ title: "Couldn't load staff", description: e.message, variant: "destructive" });
+      toast({ title: "Couldn't load staff", description: toUserMessage(e), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -109,7 +110,7 @@ export default function Staff() {
       }
       setEmail(""); setFullName(""); setPhoneNo(""); clearPhoto();
     } catch (err) {
-      toast({ title: "Could not invite", description: err.message, variant: "destructive" });
+      toast({ title: "Could not invite", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setInviting(false);
     }
@@ -123,7 +124,7 @@ export default function Staff() {
       toast({ title: "Role updated", description: `${member.email} → ${roleLabel(nextRole)}` });
       await load();
     } catch (err) {
-      toast({ title: "Could not change role", description: err.message, variant: "destructive" });
+      toast({ title: "Could not change role", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setBusyUid(null);
     }
@@ -136,7 +137,7 @@ export default function Staff() {
       toast({ title: "Access removed", description: member.email });
       await load();
     } catch (err) {
-      toast({ title: "Could not remove", description: err.message, variant: "destructive" });
+      toast({ title: "Could not remove", description: toUserMessage(err), variant: "destructive" });
     } finally {
       setBusyUid(null);
     }

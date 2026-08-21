@@ -3,6 +3,7 @@ import { db } from "@/api/adapter";
 import { ScanLine, Loader2, Plus, CheckCircle2, AlertTriangle, Package, Pill } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 export default function PrescriptionExtractor({ imageUrl, products = [], onAddToCart }) {
   const [medicines, setMedicines] = useState(null);
@@ -64,7 +65,7 @@ Only include medications actually readable from the prescription. Do not invent 
       const result = typeof response === "string" ? JSON.parse(response) : response;
       setMedicines(result?.medicines || []);
     } catch (e) {
-      setError(e.message || "Failed to read prescription");
+      setError(toUserMessage(e, "Failed to read prescription"));
     } finally {
       setLoading(false);
     }

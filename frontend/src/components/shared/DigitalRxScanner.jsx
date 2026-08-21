@@ -3,6 +3,7 @@ import { db } from "@/api/adapter";
 import { Camera, Loader2, ScanLine, X, AlertCircle, CheckCircle2, Pill } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { toUserMessage } from "@/lib/errors";
 
 export default function DigitalRxScanner({ onResult }) {
   const videoRef = useRef(null);
@@ -26,8 +27,8 @@ export default function DigitalRxScanner({ onResult }) {
       }
       setStreaming(true);
     } catch (e) {
-      setError(e.message || "Could not access camera");
-      toast({ title: "Camera error", description: e.message, variant: "destructive" });
+      setError(toUserMessage(e, "Could not access camera"));
+      toast({ title: "Camera error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 
@@ -95,7 +96,7 @@ Be thorough. Flag anything suspicious or illegible.`;
       setResult({ ...data, image_url: file_url });
       if (onResult) onResult({ ...data, image_url: file_url });
     } catch (e) {
-      setError(e.message || "Analysis failed");
+      setError(toUserMessage(e, "Analysis failed"));
     } finally {
       setAnalyzing(false);
     }

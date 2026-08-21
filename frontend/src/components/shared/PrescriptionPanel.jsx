@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import QRScanner from "@/components/shared/QRScanner";
 import AIPrescriptionAssistant from "@/components/shared/AIPrescriptionAssistant";
 import PrescriptionExtractor from "@/components/shared/PrescriptionExtractor";
+import { toUserMessage } from "@/lib/errors";
 
 export default function PrescriptionPanel({ customer, prescriptions, onPrescriptionAdded, onPrescriptionRemoved, linkedPrescriptionIds = [], products = [], onAddToCart }) {
   const [showUpload, setShowUpload] = useState(false);
@@ -35,7 +36,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
       const { file_url } = await db.integrations.Core.UploadFile({ file });
       setPreviewImage(file_url);
     } catch (e) {
-      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+      toast({ title: "Upload failed", description: toUserMessage(e), variant: "destructive" });
     } finally { setUploading(false); }
   };
 
@@ -46,7 +47,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
       setPreviewImage(file_url);
       setShowUpload(true);
     } catch (e) {
-      toast({ title: "Capture failed", description: e.message, variant: "destructive" });
+      toast({ title: "Capture failed", description: toUserMessage(e), variant: "destructive" });
     } finally { setUploading(false); }
   };
 
@@ -72,7 +73,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
       setPreviewImage(null);
       setForm({ prescribed_by: "", prescription_date: "", notes: "" });
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setUploading(false); }
   };
 
@@ -83,7 +84,7 @@ export default function PrescriptionPanel({ customer, prescriptions, onPrescript
       onPrescriptionRemoved(id);
       toast({ title: "Prescription deleted" });
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     }
   };
 

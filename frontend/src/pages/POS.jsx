@@ -20,6 +20,7 @@ import InvoiceDialog from "@/components/shared/InvoiceDialog";
 import { useOfflinePOS } from "@/hooks/useOfflinePOS";
 import OfflineBanner from "@/components/pos/OfflineBanner";
 import { getEffectiveTaxRate } from "@/utils/vat";
+import { toUserMessage } from "@/lib/errors";
 
 const makeId = (prefix) => `${prefix}_${crypto.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`}`;
 const ksh = (v) => `KSh ${(v || 0).toLocaleString()}`;
@@ -306,7 +307,7 @@ export default function POS() {
           try {
             await completeSale(saleId, "mpesa", d.receipt, cartSnapshot, ctx);
           } catch (e) {
-            toast({ title: "Payment received but sale failed to record", description: `${e.message}. Retry — payment ref ${d.receipt}.`, variant: "destructive" });
+            toast({ title: "Payment received but sale failed to record", description: `${toUserMessage(e)}. Retry — payment ref ${d.receipt}.`, variant: "destructive" });
           }
           setProcessing(false);
         } else if (d.status === "failed") {
@@ -319,7 +320,7 @@ export default function POS() {
       stopStkWatch();
       setStk({ status: "failed", error: e.message });
       setProcessing(false);
-      toast({ title: "Could not send M-Pesa prompt", description: e.message, variant: "destructive" });
+      toast({ title: "Could not send M-Pesa prompt", description: toUserMessage(e), variant: "destructive" });
     }
   };
 
@@ -389,7 +390,7 @@ export default function POS() {
 
       await completeSale(makeId("sale"), paymentMethod, paymentReference, [...cart], saleContext());
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: toUserMessage(e), variant: "destructive" });
     } finally { setProcessing(false); }
   };
 
