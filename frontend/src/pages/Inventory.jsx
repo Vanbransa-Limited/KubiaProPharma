@@ -113,7 +113,7 @@ export default function Inventory() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Inventory & Batches" subtitle={`${batches.length} batches tracked`}>
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Add Batch</Button>
       </PageHeader>

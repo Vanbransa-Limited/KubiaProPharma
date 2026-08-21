@@ -50,7 +50,7 @@ export default function PrescriptionCheck() {
   }, []);
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Prescription Check" subtitle="AI-powered prescription scanning, dosage verification, and history insights">
         <FileCheck className="w-5 h-5 text-primary" />
       </PageHeader>

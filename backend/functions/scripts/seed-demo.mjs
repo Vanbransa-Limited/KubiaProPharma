@@ -80,6 +80,9 @@ const productDoc = ([id, name, generic, brand, category, form, strength, sell, c
     manufacturer: brand, current_stock: stock, reorder_level: 10, reorder_quantity: 50,
     is_controlled: !!cd, uk_cd_schedule: cd ?? "none", uk_legal_classification: legal,
     is_prescription_required: legal === "POM", location: loc, status: "active", image_url: "",
+    // Required: pages list with "-created_date", and Firestore omits documents
+    // that lack the field being ordered on.
+    createdAt: daysAgo(rint(60, 400)),
   },
 });
 
@@ -162,6 +165,7 @@ async function main() {
       quantity_available: data.current_stock, quantity_sold: 0,
       purchase_price: data.purchase_price, location: data.location,
       status: data.current_stock > 0 ? "available" : "depleted",
+      createdAt: daysAgo(rint(30, 200)),
     });
   }
 
@@ -169,6 +173,7 @@ async function main() {
     batch.set(db.doc(`suppliers/${id}`), {
       orgId: ORG, name, contact_person: contact, phone, email, address,
       payment_terms: terms, gst_number: "", status: "active",
+      createdAt: daysAgo(rint(60, 400)),
     });
   }
 

@@ -125,7 +125,7 @@ export default function Products() {
   const controlled = products.filter(p => p.is_controlled).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Products" subtitle={`${products.length} products in catalogue`}>
         <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" /> Add Product</Button>
       </PageHeader>

@@ -111,7 +111,7 @@ export default function Shifts() {
   const flaggedVariances = shifts.filter(sh => Math.abs(sh.variance || 0) > 100).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Shifts & Cash Drawer" subtitle="Manage cashier shifts and end-of-day reconciliation">
         {activeShift ? (
           <Button variant="destructive" className="gap-2" onClick={() => setShowClose(true)}><Square className="w-4 h-4" /> Close Shift</Button>

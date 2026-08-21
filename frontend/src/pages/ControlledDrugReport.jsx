@@ -121,7 +121,7 @@ export default function ControlledDrugReport() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] print:max-w-none">
+    <div className="p-4 sm:p-6 space-y-5 print:max-w-none">
       <PageHeader
         title="Controlled Substance Compliance Report"
         subtitle="Dispensing history and stock movement summary for regulatory audits"

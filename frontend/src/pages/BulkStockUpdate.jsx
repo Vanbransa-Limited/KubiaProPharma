@@ -158,7 +158,7 @@ export default function BulkStockUpdate() {
   const withBatch = preview.filter(r => r.batch_no?.trim()).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1000px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Bulk Stock Update" subtitle="Upload a CSV to update stock levels and batches for multiple products" />
 
       {preview.length > 0 && (

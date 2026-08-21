@@ -176,7 +176,7 @@ Return as JSON with this schema:
     .map((p) => ({ name: p.name.length > 18 ? p.name.substring(0, 18) + "…" : p.name, demand: p.predicted_demand, urgency: p.urgency })) || [];
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 mx-auto">
       <PageHeader title="AI Demand Forecasting" subtitle="Predictive analytics for smart procurement — know what you'll need before you need it">
         <Button onClick={runForecast} disabled={analyzing} className="gap-2">
           {analyzing ? <><RefreshCw className="w-4 h-4 animate-spin" /> Analyzing...</> : <><Brain className="w-4 h-4" /> Refresh Forecast</>}

@@ -35,7 +35,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-[1000px]">
+    <div className="p-6 space-y-5 ">
       <PageHeader title="Settings" subtitle="Manage your account and view audit logs" />
 
       <Tabs defaultValue="profile" className="space-y-4">

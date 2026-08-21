@@ -81,7 +81,7 @@ export default function Finance() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Finance" subtitle="Cash position, income & expenses, VAT — one ledger across every money movement.">
         <Select value={range} onValueChange={setRange}>
           <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>

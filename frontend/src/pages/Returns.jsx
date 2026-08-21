@@ -141,7 +141,7 @@ export default function Returns() {
   // Return processing view
   if (step === "process" && selectedSale) {
     return (
-      <div className="p-4 sm:p-6 space-y-5 max-w-[900px]">
+      <div className="p-4 sm:p-6 space-y-5 ">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => { setStep("select"); setSelectedSale(null); }}>
             <ArrowLeft className="w-4 h-4" />
@@ -258,7 +258,7 @@ export default function Returns() {
   // Sale selection view
   if (step === "select") {
     return (
-      <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+      <div className="p-4 sm:p-6 space-y-5 ">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => setStep("list")}><ArrowLeft className="w-4 h-4" /></Button>
           <PageHeader title="New Return" subtitle="Select the original sale to process a return" />
@@ -311,7 +311,7 @@ export default function Returns() {
   const monthReturns = returns.filter(r => moment(r.created_date).isSame(moment(), "month")).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Returns" subtitle={`${returns.length} return records`}>
         <Button onClick={() => { setStep("select"); setSearch(""); }} className="gap-2">
           <RotateCcw className="w-4 h-4" /> New Return

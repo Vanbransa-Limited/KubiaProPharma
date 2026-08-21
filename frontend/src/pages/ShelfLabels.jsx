@@ -135,7 +135,7 @@ export default function ShelfLabels() {
   const outOfStock = filtered.filter(p => getStock(p.id) <= 0).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader
         title="Shelf Labels"
         subtitle="Generate printable QR shelf labels for inventory checks"

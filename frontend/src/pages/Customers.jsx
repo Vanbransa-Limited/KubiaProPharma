@@ -72,7 +72,7 @@ export default function Customers() {
   const repeatCustomers = customers.filter(c => (c.visit_count || 0) > 1).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Customers" subtitle={`${customers.length} customers`}>
         <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" /> Add Customer</Button>
       </PageHeader>

@@ -87,7 +87,7 @@ export default function TaxReport() {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1200px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Tax Compliance Report" subtitle="VAT and sales tax summaries for filing periods">
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>

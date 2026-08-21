@@ -148,7 +148,7 @@ export default function StockTake() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader
         title="Stock-Take"
         subtitle="Count shelf quantities, reconcile discrepancies, and auto-generate audit logs"

@@ -171,7 +171,7 @@ export default function Prescriptions() {
     : sales.slice(0, 5);
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Prescription Management" subtitle="Upload, scan, track, and link prescriptions to customer sales">
         <Button onClick={() => setShowUpload(true)} className="gap-2">
           <Upload className="w-4 h-4" /> New Prescription

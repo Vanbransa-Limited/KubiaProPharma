@@ -108,7 +108,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+    <div className="min-h-screen bg-background p-4 sm:p-6 space-y-5 mx-auto">
       {/* Header — account lives in the sidebar, so just greeting + primary action */}
       <div className="flex flex-wrap items-center gap-3">
         <div>

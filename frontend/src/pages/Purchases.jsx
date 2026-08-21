@@ -126,7 +126,7 @@ export default function Purchases() {
   const totalValue = orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + (o.total_amount || 0), 0);
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Purchase Orders" subtitle={`${orders.length} orders`}>
         <Button onClick={() => { setForm({ supplier_id: "", items: [], expected_date: "", notes: "" }); setShowForm(true); }} className="gap-2">
           <Plus className="w-4 h-4" /> New Order

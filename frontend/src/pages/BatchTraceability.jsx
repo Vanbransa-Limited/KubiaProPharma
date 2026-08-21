@@ -115,7 +115,7 @@ export default function BatchTraceability() {
   const fullySold = batches.filter(b => (b.quantity_available || 0) === 0 && (b.quantity_received || 0) > 0).length;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader
         title="Batch Traceability"
         subtitle={`${batches.length} batches tracked from receipt to final sale`}

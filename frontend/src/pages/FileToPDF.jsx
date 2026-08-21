@@ -129,7 +129,7 @@ export default function FileToPDF() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1200px] mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 mx-auto">
       <PageHeader title="File to PDF Converter" subtitle="Upload photos or scans of physical documents and combine them into a single PDF" />
 
       <div className="grid lg:grid-cols-3 gap-5">

@@ -70,7 +70,7 @@ export default function SupplierPayments() {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Supplier Payments" subtitle="Track payables and payment status per supplier">
         <Button className="gap-2" onClick={() => setShowAdd(true)}><Plus className="w-4 h-4" /> Record Payment</Button>
       </PageHeader>

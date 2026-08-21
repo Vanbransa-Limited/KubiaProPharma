@@ -149,7 +149,7 @@ export default function Reports() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Reports & Analytics" subtitle="Business intelligence at a glance">
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Plus, Trash2, Wallet, TrendingDown, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,8 @@ export default function Expenses() {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
-  const [filter, setFilter] = useState("all");
+  const [catFilter, setCatFilter] = useState([]);
+  const [methodFilter, setMethodFilter] = useState([]);
   const [form, setForm] = useState({ category: "rent", description: "", amount: "", date: moment().format("YYYY-MM-DD"), vendor: "", payment_method: "cash", reference: "", notes: "" });
   const { toast } = useToast();
 
@@ -47,7 +49,10 @@ export default function Expenses() {
     toast({ title: "Expense deleted" });
   };
 
-  const filtered = filter === "all" ? expenses : expenses.filter(e => e.category === filter);
+  const filtered = expenses.filter(e =>
+    (!catFilter.length || catFilter.includes(e.category)) &&
+    (!methodFilter.length || methodFilter.includes(e.payment_method)),
+  );
   const thisMonth = expenses.filter(e => moment(e.date).isSame(moment(), "month"));
   const monthTotal = thisMonth.reduce((s, e) => s + (e.amount || 0), 0);
   const byCategory = CATEGORIES.map(c => ({ cat: c, total: thisMonth.filter(e => e.category === c).reduce((s, e) => s + (e.amount || 0), 0) })).filter(c => c.total > 0);
@@ -55,7 +60,7 @@ export default function Expenses() {
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1200px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Expenses" subtitle="Track operational costs and overheads">
         <Button className="gap-2" onClick={() => setShowAdd(true)}><Plus className="w-4 h-4" /> Add Expense</Button>
       </PageHeader>
@@ -71,39 +76,67 @@ export default function Expenses() {
         })),
       ]} />
 
-      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
-        <div className="flex items-center gap-2 p-4 border-b">
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b bg-secondary/60 text-left">
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Date</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Category</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Description</th>
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Vendor</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Amount</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Method</th><th className="p-3"></th>
-            </tr></thead>
-            <tbody>
-              {filtered.length === 0 ? <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No expenses recorded</td></tr> :
-                filtered.map(e => (
-                  <tr key={e.id} className="border-b last:border-0 hover:bg-background transition-colors">
-                    <td className="p-3">{moment(e.date).format("DD MMM YYYY")}</td>
-                    <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium capitalize">{e.category}</span></td>
-                    <td className="p-3">{e.description || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{e.vendor || "—"}</td>
-                    <td className="p-3 text-right font-semibold text-danger tabular-nums">KSh {(e.amount || 0).toLocaleString()}</td>
-                    <td className="p-3 capitalize text-muted-foreground">{e.payment_method}</td>
-                    <td className="p-3"><button onClick={() => remove(e.id)} className="p-1.5 rounded-lg text-danger hover:bg-danger/10 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button></td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        columns={[
+          { key: "date", header: "Date", render: (e) => moment(e.date).format("DD MMM YYYY") },
+          {
+            key: "category",
+            header: "Category",
+            render: (e) => <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium capitalize">{e.category}</span>,
+            filter: {
+              label: "Category",
+              values: catFilter,
+              onValuesChange: setCatFilter,
+              searchable: true,
+              options: facetOptions(expenses, (e) => e.category, (v) => v.charAt(0).toUpperCase() + v.slice(1)),
+            },
+          },
+          { key: "description", header: "Description", render: (e) => e.description || "—" },
+          { key: "vendor", header: "Vendor", className: "text-muted-foreground", render: (e) => e.vendor || "—" },
+          {
+            key: "amount",
+            header: "Amount",
+            headClassName: "text-right",
+            className: "text-right font-semibold text-danger tabular-nums",
+            render: (e) => `KSh ${(e.amount || 0).toLocaleString()}`,
+          },
+          {
+            key: "method",
+            header: "Method",
+            className: "capitalize text-muted-foreground",
+            render: (e) => e.payment_method,
+            filter: {
+              label: "Method",
+              values: methodFilter,
+              onValuesChange: setMethodFilter,
+              options: facetOptions(expenses, (e) => e.payment_method, (v) => String(v).charAt(0).toUpperCase() + String(v).slice(1)),
+            },
+          },
+          {
+            key: "actions",
+            header: "",
+            headClassName: "w-[52px]",
+            render: (e) => (
+              <button onClick={() => remove(e.id)} className="p-1.5 rounded-lg text-danger hover:bg-danger/10 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+            ),
+          },
+        ]}
+        renderCard={(e) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{e.description || "—"}</p>
+              <p className="text-[12.5px] text-muted-foreground">{moment(e.date).format("DD MMM YYYY")} · <span className="capitalize">{e.category}</span></p>
+              <p className="text-[12.5px] text-muted-foreground truncate">{e.vendor || "—"} · <span className="capitalize">{e.payment_method}</span></p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold text-danger tabular-nums">KSh {(e.amount || 0).toLocaleString()}</p>
+              <button onClick={() => remove(e.id)} className="mt-1 p-1.5 rounded-lg text-danger hover:bg-danger/10"><Trash2 className="w-3.5 h-3.5" /></button>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No expenses recorded</div>}
+      />
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent>

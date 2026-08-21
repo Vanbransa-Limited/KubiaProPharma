@@ -107,7 +107,7 @@ export default function Hospitals() {
   const chips = ["bg-primary/10 text-primary", "bg-success/10 text-success", "bg-warning/10 text-warning", "bg-primary/10 text-primary"];
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Hospitals & Clinics Directory" subtitle={`${totalFacilities} hospitals, clinics and health resources`} />
 
       <StatStrip items={HOSPITALS.map((g, i) => ({

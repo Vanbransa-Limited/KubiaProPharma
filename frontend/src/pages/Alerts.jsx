@@ -121,7 +121,7 @@ export default function Alerts() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-[1000px]">
+    <div className="p-4 sm:p-6 space-y-5 ">
       <PageHeader title="Alerts & Notifications" subtitle={`${unreadAlerts.length} unread`}>
         <div className="flex items-center gap-2">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
