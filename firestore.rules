@@ -134,6 +134,14 @@ service cloud.firestore {
       allow write: if false; // role/claims managed by setUserRole function
     }
 
+    // ---- Marketer referral codes (platform-owned, never tenant data) ----
+    // Denied to clients outright. A pharmacy validating a code goes through the
+    // validateReferralCode callable, which answers valid/not-valid and nothing else;
+    // a readable collection would let anyone enumerate every marketer's code.
+    match /referralCodes/{code} {
+      allow read, write: if false;
+    }
+
     // Default deny.
     match /{document=**} { allow read, write: if false; }
   }

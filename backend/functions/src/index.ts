@@ -15,6 +15,7 @@ export { setUserRole } from "./callable/setUserRole";
 export { inviteStaff } from "./callable/inviteStaff";
 export { removeStaff } from "./callable/removeStaff";
 export { bootstrapOrganization } from "./callable/bootstrapOrganization";
+export { validateReferralCode, createReferralCode, setReferralCodeStatus, listReferralCodes } from "./callable/referrals";
 export { getPlatformOverview, listPlatformOrganizations, listPlatformStaff } from "./callable/platformConsole";
 export { setPlatformRole, revokePlatformRole } from "./callable/platformStaff";
 export { getPlatformSettings, updatePlatformSettings } from "./callable/platformSettings";

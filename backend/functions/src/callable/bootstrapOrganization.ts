@@ -3,12 +3,16 @@ import { z } from "zod";
 import { db, adminAuth, Timestamp } from "../lib/firebase";
 import { PLAN_CONFIG } from "../lib/plans";
 import { loadPlatformSettings } from "../lib/platformSettings";
+import { claimReferralCode } from "./referrals";
 
 const TRIAL_PLAN_ID = "business";
 
 const Input = z.object({
   organizationName: z.string().min(2).max(120),
   fullName: z.string().min(2).max(120).optional(),
+  // Optional: a marketer's code, validated before the org is created so a typo
+  // fails loudly here rather than quietly losing the attribution.
+  referralCode: z.string().max(24).optional(),
 });
 
 /**
@@ -43,6 +47,10 @@ export const bootstrapOrganization = onCall(async (req: CallableRequest) => {
   }
   const trialDays = settings.default_trial_days;
 
+  // Resolve before any writes: an unusable code should stop the signup at the form,
+  // not leave a half-built organization behind.
+  const referral = await claimReferralCode(input.referralCode);
+
   const orgRef = db.collection("organizations").doc();
   const slug = await uniqueSlug(input.organizationName);
   const plan = PLAN_CONFIG[TRIAL_PLAN_ID];
@@ -56,6 +64,8 @@ export const bootstrapOrganization = onCall(async (req: CallableRequest) => {
     slug,
     status: "active",
     onboarding_status: "trial_active",
+    referral_code: referral?.code ?? null,
+    referred_by: referral?.marketerName ?? null,
     subscription_status: "trialing",
     owner_uid: auth.uid,
     reportEmail: userRecord.email ?? null,

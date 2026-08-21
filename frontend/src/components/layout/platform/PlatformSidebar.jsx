@@ -13,6 +13,7 @@ import {
   Settings,
   ShieldCheck,
   TrendingUp,
+  Megaphone,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { db } from "@/api/adapter";
@@ -36,6 +37,7 @@ const primaryItems = [
   { title: "Organizations", to: "/platform/organizations", icon: Building },
   { title: "Support", to: "/platform/support", icon: LifeBuoy },
   { title: "Revenue", to: "/platform/revenue", icon: TrendingUp },
+  { title: "Marketers", to: "/platform/marketers", icon: Megaphone },
   { title: "Internal Staff", to: "/platform/staff", icon: Briefcase },
 ];
 

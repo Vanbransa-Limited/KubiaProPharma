@@ -60,6 +60,7 @@ const PlatformOrganizations = lazy(() => import('@/pages/PlatformOrganizations')
 const PlatformSupport = lazy(() => import('@/pages/PlatformSupport'));
 const PlatformStaff = lazy(() => import('@/pages/PlatformStaff'));
 const PlatformSettings = lazy(() => import('@/pages/PlatformSettings'));
+const PlatformMarketers = lazy(() => import('@/pages/PlatformMarketers'));
 const PlatformRevenue = lazy(() => import('@/pages/PlatformRevenue'));
 
 const PageLoader = () => (
@@ -123,6 +124,7 @@ const AuthenticatedApp = () => {
             <Route path="/platform/support" element={<PlatformSupport />} />
             <Route path="/platform/revenue" element={<PlatformRevenue />} />
             <Route path="/platform/staff" element={<PlatformStaff />} />
+            <Route path="/platform/marketers" element={<PlatformMarketers />} />
             <Route path="/platform/settings" element={<PlatformSettings />} />
           </Route>
 
