@@ -1,6 +1,7 @@
 import React from "react";
 import { ColumnFilter } from "@/components/data/ColumnFilter";
 import { Checkbox } from "@/components/ui/checkbox";
+import TableFilters from "@/components/data/FilterSheet";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,6 +31,8 @@ export default function DataTable({
   empty,
   className,
   selection,
+  search,
+  filterTitle,
 }) {
   const filters = columns.filter((c) => c.filter);
 
@@ -52,7 +55,6 @@ export default function DataTable({
     if (c.grow) return "w-full";
     return c.wrap ? null : "w-px whitespace-nowrap";
   };
-  const hasActiveFilter = filters.some((c) => c.filter.values?.length > 0);
 
   const selected = selection?.selected ?? [];
   const selectedSet = new Set(selected);
@@ -82,24 +84,12 @@ export default function DataTable({
 
   return (
     <div className={cn("overflow-hidden rounded-2xl border bg-card", className)}>
-      {/* Mobile: filters stack above the cards, since there are no headers to hang
-          them off. */}
-      {filters.length > 0 && (
-        <div className="border-b bg-secondary/40 p-3 md:hidden">
-          <div className="flex flex-wrap items-center gap-2">
-            {filters.map((c) => (
-              <ColumnFilter key={c.key} {...c.filter} className="w-auto rounded-lg border px-2.5" />
-            ))}
-            {hasActiveFilter && (
-              <button
-                type="button"
-                onClick={() => filters.forEach((c) => c.filter.onValuesChange([]))}
-                className="text-[13px] font-medium text-primary hover:underline"
-              >
-                Clear
-              </button>
-            )}
-          </div>
+      {(search || filters.length > 0) && (
+        <div className="flex items-center gap-2 border-b p-3">
+          <div className="min-w-0 flex-1">{search}</div>
+          {filters.length > 0 && (
+            <TableFilters filters={filters.map((c) => c.filter)} title={filterTitle} />
+          )}
         </div>
       )}
 

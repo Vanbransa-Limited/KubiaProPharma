@@ -135,16 +135,18 @@ export default function Inventory() {
       <div className="space-y-5">
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search batches..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
         <Button variant="outline" className="gap-2" onClick={() => setScannerOpen(true)}>
           <Scan className="w-4 h-4" /> Scan QR
         </Button>
       </div>
 
       <DataTable
+        search={
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search batches..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+        }
         rows={filtered}
         columns={[
           { key: "product", grow: true, header: "Product", className: "font-medium", render: (b) => b.product_name },

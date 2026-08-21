@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import DataTable, { facetOptions } from "@/components/data/DataTable";
+import { FilterButton, FilterSheet } from "@/components/data/FilterSheet";
 import { db } from "@/api/adapter";
 import {
   Wallet, TrendingUp, TrendingDown, Scale, Receipt, ArrowDownRight, ArrowUpRight, Landmark,
@@ -28,6 +29,9 @@ export default function Finance() {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState("month"); // month | 90d | all
+  const [directionFilter, setDirectionFilter] = useState([]);
+  const [categoryFilter, setCategoryFilter] = useState([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -46,6 +50,57 @@ export default function Finance() {
     const cutoff = range === "month" ? moment().startOf("month") : moment().subtract(90, "days");
     return entries.filter((e) => moment(when(e)).isSameOrAfter(cutoff));
   }, [entries, range]);
+
+  // Facet counts come from the range slice before the panel narrows it, so the
+  // numbers describe what is available rather than what is already selected.
+  const inRangeRaw = inRange;
+
+  const ledgerRows = useMemo(() => inRange.filter((e) =>
+    (!typeFilter.length || typeFilter.includes(e.type)) &&
+    (!directionFilter.length || directionFilter.includes(e.direction)) &&
+    (!categoryFilter.length || categoryFilter.includes(e.category))
+  ), [inRange, typeFilter, directionFilter, categoryFilter]);
+
+  /**
+   * Every filter the panel exposes, in one place. The table headers and the panel
+   * read from these same objects, so the two can never disagree about what is
+   * currently applied.
+   */
+  const financeFilters = useMemo(() => [
+    {
+      label: "Range",
+      values: range === "month" ? [] : [range],
+      onValuesChange: (v) => setRange(v.length ? v[v.length - 1] : "month"),
+      allLabel: "This month",
+      options: [
+        { value: "90d", label: "Last 90 days" },
+        { value: "all", label: "All time" },
+      ],
+    },
+    {
+      label: "Direction",
+      values: directionFilter,
+      onValuesChange: setDirectionFilter,
+      allLabel: "Money in and out",
+      options: [
+        { value: "in", label: "Money in" },
+        { value: "out", label: "Money out" },
+      ],
+    },
+    {
+      label: "Type",
+      values: typeFilter,
+      onValuesChange: setTypeFilter,
+      options: facetOptions(inRangeRaw, (e) => e.type, (v) => (TYPE_META[v] || {}).label || v),
+    },
+    {
+      label: "Category",
+      values: categoryFilter,
+      onValuesChange: setCategoryFilter,
+      options: facetOptions(inRangeRaw, (e) => e.category),
+    },
+  ], [range, directionFilter, typeFilter, categoryFilter, inRangeRaw]);
+
 
   const sums = useMemo(() => {
     let moneyIn = 0, moneyOut = 0, vat = 0;
@@ -93,7 +148,16 @@ export default function Finance() {
             <SelectItem value="all">All time</SelectItem>
           </SelectContent>
         </Select>
+        <FilterButton filters={financeFilters} onClick={() => setFiltersOpen(true)} className="h-9" />
       </PageHeader>
+
+      <FilterSheet
+        filters={financeFilters}
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        title="Filter finance"
+        description="Narrow the ledger by period, direction, type or category."
+      />
 
       <StatStrip items={[
         { label: "Money in", value: kes(sums.moneyIn), icon: TrendingUp, chip: "bg-success/10 text-success" },
@@ -153,7 +217,7 @@ export default function Finance() {
         </div>
         <DataTable
           className="rounded-none border-0"
-          rows={inRange.filter((e) => !typeFilter.length || typeFilter.includes(e.type)).slice(0, 40)}
+          rows={ledgerRows.slice(0, 40)}
           columns={[
             {
               key: "type",

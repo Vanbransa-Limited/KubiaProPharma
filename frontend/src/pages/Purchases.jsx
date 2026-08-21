@@ -145,12 +145,14 @@ export default function Purchases() {
         { label: "Order value", value: `KSh ${totalValue.toLocaleString()}`, icon: Coins, chip: "bg-primary/10 text-primary" },
       ]} />
 
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Search orders..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-      </div>
 
       <DataTable
+        search={
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search orders..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+        }
         rows={filtered}
         columns={[
           { key: "po", header: "PO Number", className: "font-mono text-xs font-medium", render: (o) => o.po_number },

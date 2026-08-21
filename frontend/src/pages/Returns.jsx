@@ -266,11 +266,13 @@ export default function Returns() {
           <Button variant="ghost" size="icon" onClick={() => setStep("list")}><ArrowLeft className="w-4 h-4" /></Button>
           <PageHeader title="New Return" subtitle="Select the original sale to process a return" />
         </div>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search by invoice or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
         <DataTable
+        search={
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search by invoice or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+        }
           rows={filteredSales}
           columns={[
             { key: "inv", header: "Invoice", className: "font-mono text-xs font-medium", render: (s) => s.invoice_number },

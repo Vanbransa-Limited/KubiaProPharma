@@ -90,13 +90,15 @@ export default function Sales() {
       ]} />
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search sales..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
       </div>
 
       <DataTable
+        search={
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search sales..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+        }
         rows={filtered}
         columns={[
           { key: "invoice", header: "Invoice", className: "font-mono text-xs font-medium", render: (s) => s.invoice_number },
