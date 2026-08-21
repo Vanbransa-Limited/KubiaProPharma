@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { ShieldCheck, ArrowDown, ArrowUp, Ban, RotateCcw, Sliders, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -203,42 +204,32 @@ export default function ControlledDrugReport() {
           <h3 className="text-sm font-bold">Per-Product Summary</h3>
           <p className="text-xs text-muted-foreground">Stock movement breakdown for each controlled substance</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60 text-left">
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Product</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Schedule</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Received</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Dispensed</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Destroyed</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Returned</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Adjusted</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Current Balance</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Last Transaction</th>
-              </tr>
-            </thead>
-            <tbody>
-              {productBreakdown.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No transactions in selected period</td></tr>
-              ) : (
-                productBreakdown.map((p, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
-                    <td className="p-3 font-medium">{p.product_name}</td>
-                    <td className="p-3">{p.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{p.cd_schedule.toUpperCase()}</span> : "—"}</td>
-                    <td className="p-3 text-right text-success font-semibold tabular-nums">{p.received || "—"}</td>
-                    <td className="p-3 text-right text-primary font-semibold tabular-nums">{p.dispensed || "—"}</td>
-                    <td className="p-3 text-right text-danger font-semibold tabular-nums">{p.destroyed || "—"}</td>
-                    <td className="p-3 text-right text-success font-semibold tabular-nums">{p.returned || "—"}</td>
-                    <td className="p-3 text-right text-warning font-semibold tabular-nums">{p.adjusted || "—"}</td>
-                    <td className="p-3 text-right font-mono font-bold tabular-nums">{p.balance}</td>
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">{p.lastTxn ? moment(p.lastTxn).format("DD MMM YYYY HH:mm") : "—"}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+          <DataTable
+            className="rounded-none border-0"
+            rows={productBreakdown}
+            rowKey={(p) => p.product_name}
+            columns={[
+              { key: "product", header: "Product", className: "font-medium", render: (p) => p.product_name },
+              { key: "schedule", header: "Schedule", render: (p) => (p.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{p.cd_schedule.toUpperCase()}</span> : "—") },
+              { key: "received", header: "Received", headClassName: "text-right", className: "text-right text-success font-semibold tabular-nums", render: (p) => p.received || "—" },
+              { key: "dispensed", header: "Dispensed", headClassName: "text-right", className: "text-right text-primary font-semibold tabular-nums", render: (p) => p.dispensed || "—" },
+              { key: "destroyed", header: "Destroyed", headClassName: "text-right", className: "text-right text-danger font-semibold tabular-nums", render: (p) => p.destroyed || "—" },
+              { key: "returned", header: "Returned", headClassName: "text-right", className: "text-right text-success font-semibold tabular-nums", render: (p) => p.returned || "—" },
+              { key: "adjusted", header: "Adjusted", headClassName: "text-right", className: "text-right text-warning font-semibold tabular-nums", render: (p) => p.adjusted || "—" },
+              { key: "balance", header: "Current Balance", headClassName: "text-right", className: "text-right font-mono font-bold tabular-nums", render: (p) => p.balance },
+              { key: "last", header: "Last Transaction", className: "text-muted-foreground whitespace-nowrap", render: (p) => (p.lastTxn ? moment(p.lastTxn).format("DD MMM YYYY HH:mm") : "—") },
+            ]}
+            renderCard={(p) => (
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{p.product_name}</p>
+                  <p className="text-[11.5px] text-muted-foreground">Dispensed {p.dispensed || 0} · received {p.received || 0}</p>
+                </div>
+                <p className="font-mono font-bold tabular-nums shrink-0">{p.balance}</p>
+              </div>
+            )}
+            empty={<div className="p-8 text-center text-muted-foreground">No transactions in selected period</div>}
+          />
       </div>
 
       {/* Pharmacist activity */}
@@ -247,26 +238,23 @@ export default function ControlledDrugReport() {
           <div className="p-4 border-b">
             <h3 className="text-sm font-bold">Pharmacist Dispensing Activity</h3>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-secondary/60 text-left">
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Pharmacist</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Dispensing Events</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Total Units Dispensed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pharmacistStats.map((p, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
-                    <td className="p-3 font-medium">{p.name}</td>
-                    <td className="p-3 text-right tabular-nums">{p.count}</td>
-                    <td className="p-3 text-right font-semibold text-primary tabular-nums">{p.dispensed}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              <DataTable
+                className="rounded-none border-0"
+                rows={pharmacistStats}
+                rowKey={(p) => p.name}
+                columns={[
+                  { key: "name", header: "Pharmacist", className: "font-medium", render: (p) => p.name },
+                  { key: "count", header: "Dispensing Events", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => p.count },
+                  { key: "dispensed", header: "Total Units Dispensed", headClassName: "text-right", className: "text-right font-semibold text-primary tabular-nums", render: (p) => p.dispensed },
+                ]}
+                renderCard={(p) => (
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-semibold truncate">{p.name}</p>
+                    <p className="text-[12px] text-muted-foreground shrink-0">{p.count} events · <b className="tabular-nums">{p.dispensed}</b> units</p>
+                  </div>
+                )}
+                empty={<div className="p-6 text-center text-muted-foreground">No dispensing recorded</div>}
+              />
         </div>
       )}
 
@@ -276,48 +264,37 @@ export default function ControlledDrugReport() {
           <h3 className="text-sm font-bold">Transaction Log ({filteredLogs.length})</h3>
           <p className="text-xs text-muted-foreground">Detailed audit trail for the selected period</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60 text-left">
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date/Time</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Product</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Schedule</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Batch</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Type</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Qty</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Balance</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Patient</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Prescriber</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Pharmacist</th>
-                <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredLogs.length === 0 ? (
-                <tr><td colSpan={11} className="p-8 text-center text-muted-foreground">No transactions in selected period</td></tr>
-              ) : (
-                filteredLogs.map((l) => (
-                  <tr key={l.id} className="border-b last:border-0 hover:bg-background transition-colors">
-                    <td className="p-3 whitespace-nowrap">{moment(l.transaction_date).format("DD MMM YYYY HH:mm")}</td>
-                    <td className="p-3 font-medium">{l.product_name}</td>
-                    <td className="p-3">{l.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{l.cd_schedule.toUpperCase()}</span> : "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.batch_no || "—"}</td>
-                    <td className="p-3">
-                      <Pill tone={TXN_TONES[l.transaction_type] || "muted"}>{l.transaction_type}</Pill>
-                    </td>
-                    <td className="p-3 text-right font-semibold tabular-nums">{l.quantity}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{l.balance_after ?? "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.patient_name || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.prescriber_name || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.pharmacist_name || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.reference || "—"}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+          <DataTable
+            className="rounded-none border-0"
+            rows={filteredLogs}
+            columns={[
+              { key: "when", header: "Date/Time", className: "whitespace-nowrap", render: (l) => moment(l.transaction_date).format("DD MMM YYYY HH:mm") },
+              { key: "product", header: "Product", className: "font-medium", render: (l) => l.product_name },
+              { key: "schedule", header: "Schedule", render: (l) => (l.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{l.cd_schedule.toUpperCase()}</span> : "—") },
+              { key: "batch", header: "Batch", className: "text-muted-foreground", render: (l) => l.batch_no || "—" },
+              { key: "type", header: "Type", render: (l) => <Pill tone={TXN_TONES[l.transaction_type] || "muted"}>{l.transaction_type}</Pill> },
+              { key: "qty", header: "Qty", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (l) => l.quantity },
+              { key: "balance", header: "Balance", headClassName: "text-right", className: "text-right font-mono tabular-nums", render: (l) => l.balance_after ?? "—" },
+              { key: "patient", header: "Patient", className: "text-muted-foreground", render: (l) => l.patient_name || "—" },
+              { key: "prescriber", header: "Prescriber", className: "text-muted-foreground", render: (l) => l.prescriber_name || "—" },
+              { key: "pharmacist", header: "Pharmacist", className: "text-muted-foreground", render: (l) => l.pharmacist_name || "—" },
+              { key: "reference", header: "Reference", className: "text-muted-foreground", render: (l) => l.reference || "—" },
+            ]}
+            renderCard={(l) => (
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{l.product_name}</p>
+                  <p className="text-[11.5px] text-muted-foreground">{moment(l.transaction_date).format("DD MMM YYYY HH:mm")}</p>
+                  <p className="text-[11.5px] text-muted-foreground truncate">Patient {l.patient_name || "—"}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="font-bold tabular-nums">{l.quantity}</p>
+                  <Pill tone={TXN_TONES[l.transaction_type] || "muted"}>{l.transaction_type}</Pill>
+                </div>
+              </div>
+            )}
+            empty={<div className="p-8 text-center text-muted-foreground">No transactions in selected period</div>}
+          />
       </div>
     </div>
   );

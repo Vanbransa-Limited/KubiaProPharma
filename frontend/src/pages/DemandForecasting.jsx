@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import PageHeader from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -279,53 +280,60 @@ Return as JSON with this schema:
               <h3 className="text-base font-bold text-foreground">Smart Procurement Recommendations</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Ranked by urgency — reorder before stock-out</p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-secondary/60 text-left">
-                    <th className="p-3 pl-6 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Predicted Demand</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Reorder Qty</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Est. Revenue</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Trend</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Urgency</th>
-                    <th className="p-3 pr-6 font-semibold text-muted-foreground text-[11px] uppercase">AI Reasoning</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {forecast.products
-                    ?.sort((a, b) => {
-                      const order = { critical: 0, high: 1, medium: 2, low: 3 };
-                      return (order[a.urgency] ?? 4) - (order[b.urgency] ?? 4);
-                    })
-                    .map((p) => {
-                      const uc = urgencyColors[p.urgency] || urgencyColors.low;
-                      return (
-                        <tr key={p.product_id} className="border-b last:border-0 hover:bg-background">
-                          <td className="p-3 pl-6 font-medium text-foreground">{p.name}</td>
-                          <td className="p-3 text-right font-semibold tabular-nums">{p.predicted_demand} units</td>
-                          <td className="p-3 text-right">
-                            {p.recommended_reorder_qty > 0 ? (
-                              <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold text-xs tabular-nums">{p.recommended_reorder_qty} units</span>
-                            ) : <span className="text-muted-foreground">—</span>}
-                          </td>
-                          <td className="p-3 text-right font-medium text-success tabular-nums">KSh {(p.estimated_revenue || 0).toLocaleString()}</td>
-                          <td className="p-3">
-                            <span className={`text-xs font-medium ${
-                              p.trend === "increasing" ? "text-success" :
-                              p.trend === "declining" ? "text-danger" : "text-muted-foreground"
-                            }`}>{p.trend === "increasing" ? "↑" : p.trend === "declining" ? "↓" : "→"} {p.trend}</span>
-                          </td>
-                          <td className="p-3">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${uc.bg} ${uc.text}`}>{p.urgency}</span>
-                          </td>
-                          <td className="p-3 pr-6 text-xs text-muted-foreground max-w-xs">{p.reason}</td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              className="rounded-none border-0"
+              rows={[...(forecast.products || [])].sort((a, b) => {
+                const order = { critical: 0, high: 1, medium: 2, low: 3 };
+                return (order[a.urgency] ?? 4) - (order[b.urgency] ?? 4);
+              })}
+              rowKey={(p) => p.product_id}
+              columns={[
+                { key: "name", header: "Product", className: "font-medium text-foreground", render: (p) => p.name },
+                { key: "demand", header: "Predicted Demand", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => p.predicted_demand + " units" },
+                {
+                  key: "reorder",
+                  header: "Reorder Qty",
+                  headClassName: "text-right",
+                  className: "text-right",
+                  render: (p) => (p.recommended_reorder_qty > 0
+                    ? <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold text-xs tabular-nums">{p.recommended_reorder_qty} units</span>
+                    : <span className="text-muted-foreground">—</span>),
+                },
+                { key: "revenue", header: "Est. Revenue", headClassName: "text-right", className: "text-right font-medium text-success tabular-nums", render: (p) => "KSh " + (p.estimated_revenue || 0).toLocaleString() },
+                {
+                  key: "trend",
+                  header: "Trend",
+                  render: (p) => (
+                    <span className={`text-xs font-medium ${p.trend === "increasing" ? "text-success" : p.trend === "declining" ? "text-danger" : "text-muted-foreground"}`}>
+                      {p.trend === "increasing" ? "↑" : p.trend === "declining" ? "↓" : "→"} {p.trend}
+                    </span>
+                  ),
+                },
+                {
+                  key: "urgency",
+                  header: "Urgency",
+                  render: (p) => {
+                    const uc = urgencyColors[p.urgency] || urgencyColors.low;
+                    return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${uc.bg} ${uc.text}`}>{p.urgency}</span>;
+                  },
+                },
+                { key: "reason", header: "AI Reasoning", className: "text-xs text-muted-foreground max-w-xs", render: (p) => p.reason },
+              ]}
+              renderCard={(p) => {
+                const uc = urgencyColors[p.urgency] || urgencyColors.low;
+                return (
+                  <div className="space-y-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold truncate">{p.name}</p>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${uc.bg} ${uc.text}`}>{p.urgency}</span>
+                    </div>
+                    <p className="text-[12px] text-muted-foreground">{p.predicted_demand} units predicted · reorder {p.recommended_reorder_qty || 0}</p>
+                    <p className="text-[11.5px] text-muted-foreground">{p.reason}</p>
+                  </div>
+                );
+              }}
+              empty={<div className="p-8 text-center text-muted-foreground">No forecast rows</div>}
+            />
           </div>
         </>
       )}

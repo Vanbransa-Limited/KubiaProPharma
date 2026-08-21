@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { ClipboardCheck, Search, Save, CheckCircle2, AlertTriangle, Package, RefreshCw, FileBarChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import { useToast } from "@/components/ui/use-toast";
@@ -17,7 +17,7 @@ export default function StockTake() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState([]);
   const [reconciled, setReconciled] = useState(false);
   const [lastAuditLogs, setLastAuditLogs] = useState([]);
   const { toast } = useToast();
@@ -35,17 +35,12 @@ export default function StockTake() {
 
   useEffect(() => { load(); }, []);
 
-  const categories = useMemo(() => {
-    const cats = [...new Set(products.map(p => p.category).filter(Boolean))];
-    return cats;
-  }, [products]);
-
   const filtered = useMemo(() => {
     return products.filter(p => {
       const matchSearch = !search ||
         p.name?.toLowerCase().includes(search.toLowerCase()) ||
         p.sku?.toLowerCase().includes(search.toLowerCase());
-      const matchCat = category === "all" || p.category === category;
+      const matchCat = !category.length || category.includes(p.category);
       return matchSearch && matchCat;
     });
   }, [products, search, category]);
@@ -186,76 +181,92 @@ export default function StockTake() {
             className="pl-9"
           />
         </div>
-        <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger className="w-full sm:w-56">
-            <SelectValue placeholder="All categories" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {categories.map(c => (
-              <SelectItem key={c} value={c}>{c}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
 
       {/* Count Table */}
-      <div className={`${cardClass} overflow-hidden`}>
-        {loading ? (
-          <div className="p-10 text-center text-muted-foreground">Loading products...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-muted-foreground">No products found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-secondary/60 text-left">
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">SKU</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Category</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-center">System Stock</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-center">Counted Qty</th>
-                  <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-center">Variance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(p => {
-                  const counted = counts[p.id];
-                  const system = p.current_stock || 0;
-                  const variance = counted !== undefined && counted !== "" ? Number(counted) - system : 0;
-                  return (
-                    <tr key={p.id} className="border-b last:border-0 hover:bg-background">
-                      <td className="p-3 font-medium">{p.name}</td>
-                      <td className="p-3 text-muted-foreground">{p.sku || "—"}</td>
-                      <td className="p-3 text-muted-foreground">{p.category || "—"}</td>
-                      <td className="p-3 text-center font-medium tabular-nums">{system}</td>
-                      <td className="p-3">
-                        <Input
-                          type="number"
-                          min="0"
-                          value={counted ?? ""}
-                          onChange={(e) => handleCountChange(p.id, e.target.value)}
-                          className="w-24 mx-auto text-center tabular-nums"
-                          placeholder="—"
-                        />
-                      </td>
-                      <td className="p-3 text-center">
-                        {counted !== undefined && counted !== "" ? (
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${varianceClass(variance)}`}>
-                            {variance > 0 ? `+${variance}` : variance}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <DataTable
+        rows={loading ? [] : filtered}
+        columns={[
+          { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+          { key: "sku", header: "SKU", className: "text-muted-foreground", render: (p) => p.sku || "—" },
+          {
+            key: "category",
+            header: "Category",
+            className: "text-muted-foreground",
+            render: (p) => p.category || "—",
+            filter: {
+              label: "Category",
+              values: category,
+              onValuesChange: setCategory,
+              searchable: true,
+              options: facetOptions(products, (p) => p.category),
+            },
+          },
+          { key: "system", header: "System Stock", headClassName: "text-center", className: "text-center font-medium tabular-nums", render: (p) => p.current_stock || 0 },
+          {
+            key: "counted",
+            header: "Counted Qty",
+            headClassName: "text-center",
+            render: (p) => (
+              <Input
+                type="number"
+                min="0"
+                value={counts[p.id] ?? ""}
+                onChange={(e) => handleCountChange(p.id, e.target.value)}
+                className="w-24 mx-auto text-center tabular-nums"
+                placeholder="—"
+              />
+            ),
+          },
+          {
+            key: "variance",
+            header: "Variance",
+            headClassName: "text-center",
+            className: "text-center",
+            render: (p) => {
+              const counted = counts[p.id];
+              if (counted === undefined || counted === "") return <span className="text-muted-foreground text-xs">—</span>;
+              const variance = Number(counted) - (p.current_stock || 0);
+              return (
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${varianceClass(variance)}`}>
+                  {variance > 0 ? "+" + variance : variance}
+                </span>
+              );
+            },
+          },
+        ]}
+        renderCard={(p) => {
+          const counted = counts[p.id];
+          const variance = counted !== undefined && counted !== "" ? Number(counted) - (p.current_stock || 0) : null;
+          return (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{p.name}</p>
+                  <p className="text-[11.5px] text-muted-foreground truncate">{p.sku || "—"} · {p.category || "—"}</p>
+                </div>
+                <p className="text-[12px] text-muted-foreground shrink-0">System <b className="tabular-nums">{p.current_stock || 0}</b></p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  min="0"
+                  value={counted ?? ""}
+                  onChange={(e) => handleCountChange(p.id, e.target.value)}
+                  className="w-28 text-center tabular-nums"
+                  placeholder="Counted"
+                />
+                {variance !== null && (
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${varianceClass(variance)}`}>
+                    {variance > 0 ? "+" + variance : variance}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        }}
+        empty={<div className="p-10 text-center text-muted-foreground">{loading ? "Loading products..." : "No products found."}</div>}
+      />
 
       {/* Audit Logs from last reconciliation */}
       {reconciled && lastAuditLogs.length > 0 && (

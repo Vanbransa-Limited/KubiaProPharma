@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { BarChart3, TrendingUp, Package } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -319,26 +320,26 @@ export default function Reports() {
             <div className="p-5 pb-3">
               <h3 className="text-sm font-semibold">Product Performance</h3>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-secondary/60">
-                    <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
-                    <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Qty Sold</th>
-                    <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Revenue</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topProducts.map((p, i) => (
-                    <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
-                      <td className="p-3 font-medium">{p.name}</td>
-                      <td className="p-3 text-right tabular-nums">{p.quantity}</td>
-                      <td className="p-3 text-right font-semibold tabular-nums">KSh {p.revenue.toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                <DataTable
+                  className="rounded-none border-0"
+                  rows={topProducts}
+                  rowKey={(p) => p.name}
+                  columns={[
+                    { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+                    { key: "qty", header: "Qty Sold", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => p.quantity },
+                    { key: "revenue", header: "Revenue", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => "KSh " + p.revenue.toLocaleString() },
+                  ]}
+                  renderCard={(p) => (
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{p.name}</p>
+                        <p className="text-[11.5px] text-muted-foreground">{p.quantity} sold</p>
+                      </div>
+                      <p className="font-bold tabular-nums shrink-0">KSh {p.revenue.toLocaleString()}</p>
+                    </div>
+                  )}
+                  empty={<div className="p-6 text-center text-muted-foreground">No sales data</div>}
+                />
           </div>
         </TabsContent>
 
@@ -432,30 +433,27 @@ export default function Reports() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className={`lg:col-span-2 ${CARD} overflow-hidden`}>
               <div className="p-5 pb-3"><h3 className="text-sm font-semibold">OTC Product Performance</h3></div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b bg-secondary/60">
-                      <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
-                      <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Qty Sold</th>
-                      <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Revenue</th>
-                      <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Avg Price</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {topOtcProducts.length === 0 ? (
-                      <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">No OTC sales data</td></tr>
-                    ) : topOtcProducts.map((p, i) => (
-                      <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
-                        <td className="p-3 font-medium">{p.name}</td>
-                        <td className="p-3 text-right tabular-nums">{p.quantity}</td>
-                        <td className="p-3 text-right font-semibold tabular-nums">KSh {p.revenue.toLocaleString()}</td>
-                        <td className="p-3 text-right text-muted-foreground tabular-nums">KSh {Math.round(p.revenue / p.quantity).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  <DataTable
+                    className="rounded-none border-0"
+                    rows={topOtcProducts}
+                    rowKey={(p) => p.name}
+                    columns={[
+                      { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+                      { key: "qty", header: "Qty Sold", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => p.quantity },
+                      { key: "revenue", header: "Revenue", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => "KSh " + p.revenue.toLocaleString() },
+                      { key: "avg", header: "Avg Price", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => "KSh " + Math.round(p.revenue / (p.quantity || 1)).toLocaleString() },
+                    ]}
+                    renderCard={(p) => (
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{p.name}</p>
+                          <p className="text-[11.5px] text-muted-foreground">{p.quantity} sold</p>
+                        </div>
+                        <p className="font-bold tabular-nums shrink-0">KSh {p.revenue.toLocaleString()}</p>
+                      </div>
+                    )}
+                    empty={<div className="p-6 text-center text-muted-foreground">No OTC sales data</div>}
+                  />
             </div>
 
             <div className={`${CARD} p-5`}>

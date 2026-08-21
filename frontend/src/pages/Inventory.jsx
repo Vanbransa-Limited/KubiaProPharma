@@ -130,8 +130,8 @@ export default function Inventory() {
         { label: "Units available", value: availableUnits.toLocaleString(), icon: Package, chip: "bg-success/10 text-success" },
       ]} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <div className="lg:col-span-2 space-y-5">
+      <div className="space-y-5">
+      <div className="space-y-5">
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
@@ -329,7 +329,7 @@ export default function Inventory() {
       </div>
 
       {/* Audit Log Column */}
-      <div className="lg:col-span-1">
+      <div>
         <InventoryAuditLog refreshKey={auditRefresh} />
       </div>
       </div>

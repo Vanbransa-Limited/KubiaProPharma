@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import {
   Wallet, TrendingUp, TrendingDown, Scale, Receipt, ArrowDownRight, ArrowUpRight, Landmark,
@@ -23,6 +24,7 @@ const TYPE_META = {
 };
 
 export default function Finance() {
+  const [typeFilter, setTypeFilter] = useState([]);
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState("month"); // month | 90d | all
@@ -149,41 +151,59 @@ export default function Finance() {
           <h3 className="text-base font-bold">Ledger</h3>
           <span className="text-xs text-muted-foreground">— every money movement, auto-posted</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-secondary/60 text-[10.5px] uppercase tracking-wider text-muted-foreground font-bold">
-                <th className="text-left px-5 py-2">Type</th>
-                <th className="text-left px-5 py-2">Description</th>
-                <th className="text-left px-5 py-2">Category</th>
-                <th className="text-right px-5 py-2">Amount</th>
-                <th className="text-right px-5 py-2">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {inRange.length === 0 ? (
-                <tr><td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">No entries yet — sales, expenses and payments post here automatically.</td></tr>
-              ) : inRange.slice(0, 40).map((e) => {
+        <DataTable
+          className="rounded-none border-0"
+          rows={inRange.filter((e) => !typeFilter.length || typeFilter.includes(e.type)).slice(0, 40)}
+          columns={[
+            {
+              key: "type",
+              header: "Type",
+              render: (e) => {
                 const meta = TYPE_META[e.type] || { label: e.type, tone: "muted" };
+                return <Pill tone={meta.tone}>{meta.label}</Pill>;
+              },
+              filter: {
+                label: "Type",
+                values: typeFilter,
+                onValuesChange: setTypeFilter,
+                options: facetOptions(inRange, (e) => e.type, (v) => (TYPE_META[v] || {}).label || v),
+              },
+            },
+            { key: "description", header: "Description", className: "font-medium", render: (e) => e.description },
+            { key: "category", header: "Category", className: "capitalize text-muted-foreground", render: (e) => e.category },
+            {
+              key: "amount",
+              header: "Amount",
+              headClassName: "text-right",
+              className: "text-right",
+              render: (e) => {
                 const out = e.direction === "out";
                 return (
-                  <tr key={e.id} className="border-t hover:bg-background">
-                    <td className="px-5 py-2.5"><Pill tone={meta.tone}>{meta.label}</Pill></td>
-                    <td className="px-5 py-2.5 font-medium">{e.description}</td>
-                    <td className="px-5 py-2.5 capitalize text-muted-foreground">{e.category}</td>
-                    <td className={`px-5 py-2.5 text-right font-bold tabular-nums ${out ? "text-danger" : "text-success"}`}>
-                      <span className="inline-flex items-center gap-1 justify-end">
-                        {out ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
-                        {out ? "-" : "+"}{kes(e.amount)}
-                      </span>
-                    </td>
-                    <td className="px-5 py-2.5 text-right text-muted-foreground text-xs whitespace-nowrap">{moment(when(e)).format("DD MMM, HH:mm")}</td>
-                  </tr>
+                  <span className={`inline-flex items-center gap-1 justify-end font-bold tabular-nums ${out ? "text-danger" : "text-success"}`}>
+                    {out ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+                    KSh {(e.amount || 0).toLocaleString()}
+                  </span>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
+              },
+            },
+            { key: "when", header: "When", headClassName: "text-right", className: "text-right text-muted-foreground text-xs whitespace-nowrap", render: (e) => moment(e.created_date || e.date).fromNow() },
+          ]}
+          renderCard={(e) => {
+            const meta = TYPE_META[e.type] || { label: e.type, tone: "muted" };
+            const out = e.direction === "out";
+            return (
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{e.description}</p>
+                  <p className="text-[11.5px] capitalize text-muted-foreground">{e.category}</p>
+                  <Pill tone={meta.tone}>{meta.label}</Pill>
+                </div>
+                <p className={`font-bold tabular-nums shrink-0 ${out ? "text-danger" : "text-success"}`}>KSh {(e.amount || 0).toLocaleString()}</p>
+              </div>
+            );
+          }}
+          empty={<div className="p-8 text-center text-muted-foreground">No entries yet — sales, expenses and payments post here automatically.</div>}
+        />
       </div>
 
       <p className="text-xs text-muted-foreground flex items-center gap-1.5">

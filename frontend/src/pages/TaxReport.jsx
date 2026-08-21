@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { FileText, Percent, TrendingUp, Coins } from "lucide-react";
@@ -160,34 +161,27 @@ export default function TaxReport() {
       {/* Tax rate breakdown */}
       <div className={`${CARD} overflow-hidden`}>
         <div className="p-4 border-b"><h3 className="text-sm font-semibold">Tax Breakdown by Rate</h3></div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b bg-secondary/60 text-left">
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase">Tax Rate</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Taxable Amount</th>
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Tax Collected</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase text-right">Total (incl. tax)</th>
-            </tr></thead>
-            <tbody>
-              {stats.byRate.length === 0 ? <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No tax data for this period</td></tr> :
-                stats.byRate.map((r, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-background transition-colors">
-                    <td className="p-3 font-medium tabular-nums">{r.rate}%</td>
-                    <td className="p-3 text-right tabular-nums">KSh {r.taxable.toLocaleString()}</td>
-                    <td className="p-3 text-right font-semibold text-primary tabular-nums">KSh {r.tax.toLocaleString()}</td>
-                    <td className="p-3 text-right tabular-nums">KSh {(r.taxable + r.tax).toLocaleString()}</td>
-                  </tr>
-                ))
-              }
-            </tbody>
-            {stats.byRate.length > 0 && (
-              <tfoot><tr className="border-t-2 font-semibold">
-                <td className="p-3">Total</td>
-                <td className="p-3 text-right tabular-nums">KSh {stats.byRate.reduce((s, r) => s + r.taxable, 0).toLocaleString()}</td>
-                <td className="p-3 text-right text-primary tabular-nums">KSh {stats.byRate.reduce((s, r) => s + r.tax, 0).toLocaleString()}</td>
-                <td className="p-3 text-right tabular-nums">KSh {stats.byRate.reduce((s, r) => s + r.taxable + r.tax, 0).toLocaleString()}</td>
-              </tr></tfoot>
-            )}
-          </table>
-        </div>
+        <DataTable
+          className="rounded-none border-0"
+          rows={stats.byRate}
+          rowKey={(r) => String(r.rate)}
+          columns={[
+            { key: "rate", header: "Tax Rate", className: "font-medium tabular-nums", render: (r) => r.rate + "%" },
+            { key: "taxable", header: "Taxable Amount", headClassName: "text-right", className: "text-right tabular-nums", render: (r) => "KSh " + r.taxable.toLocaleString() },
+            { key: "tax", header: "Tax Collected", headClassName: "text-right", className: "text-right font-semibold text-primary tabular-nums", render: (r) => "KSh " + r.tax.toLocaleString() },
+            { key: "gross", header: "Gross", headClassName: "text-right", className: "text-right tabular-nums", render: (r) => "KSh " + (r.taxable + r.tax).toLocaleString() },
+          ]}
+          renderCard={(r) => (
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold tabular-nums">{r.rate}%</p>
+                <p className="text-[11.5px] text-muted-foreground">Taxable KSh {r.taxable.toLocaleString()}</p>
+              </div>
+              <p className="font-bold text-primary tabular-nums">KSh {r.tax.toLocaleString()}</p>
+            </div>
+          )}
+          empty={<div className="p-8 text-center text-muted-foreground">No tax data for this period</div>}
+        />
       </div>
     </div>
   );

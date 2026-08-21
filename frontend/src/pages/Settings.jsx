@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -78,40 +79,42 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="audit">
-          <div className="bg-card rounded-xl border overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/30">
-                    <th className="text-left p-3 font-medium text-muted-foreground">Action</th>
-                    <th className="text-left p-3 font-medium text-muted-foreground">Entity</th>
-                    <th className="text-left p-3 font-medium text-muted-foreground">User</th>
-                    <th className="text-left p-3 font-medium text-muted-foreground">Details</th>
-                    <th className="text-left p-3 font-medium text-muted-foreground">Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {auditLogs.length === 0 ? (
-                    <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No audit logs yet</td></tr>
-                  ) : auditLogs.map(log => (
-                    <tr key={log.id} className="border-b last:border-0 hover:bg-muted/20">
-                      <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          log.action?.includes("create") ? "bg-emerald-50 text-emerald-700" :
-                          log.action?.includes("delete") ? "bg-red-50 text-red-700" :
-                          "bg-blue-50 text-blue-700"
-                        }`}>{log.action}</span>
-                      </td>
-                      <td className="p-3">{log.entity_type}</td>
-                      <td className="p-3">{log.user_name}</td>
-                      <td className="p-3 text-muted-foreground max-w-[200px] truncate">{log.details || "—"}</td>
-                      <td className="p-3 text-muted-foreground text-xs">{moment(log.created_date).format("DD MMM, h:mm A")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <DataTable
+            className="rounded-xl"
+            rows={auditLogs}
+            columns={[
+              {
+                key: "action",
+                header: "Action",
+                render: (log) => (
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                    log.action?.includes("create") ? "bg-emerald-50 text-emerald-700" :
+                    log.action?.includes("delete") ? "bg-red-50 text-red-700" :
+                    "bg-blue-50 text-blue-700"
+                  }`}>{log.action}</span>
+                ),
+              },
+              { key: "entity", header: "Entity", render: (log) => log.entity_type },
+              { key: "user", header: "User", render: (log) => log.user_name },
+              { key: "details", header: "Details", className: "text-muted-foreground max-w-[320px] truncate", render: (log) => log.details || "—" },
+              { key: "time", header: "Time", className: "text-muted-foreground text-xs", render: (log) => moment(log.created_date).format("DD MMM, h:mm A") },
+            ]}
+            renderCard={(log) => (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                    log.action?.includes("create") ? "bg-emerald-50 text-emerald-700" :
+                    log.action?.includes("delete") ? "bg-red-50 text-red-700" :
+                    "bg-blue-50 text-blue-700"
+                  }`}>{log.action}</span>
+                  <span className="text-[11px] text-muted-foreground">{moment(log.created_date).format("DD MMM, h:mm A")}</span>
+                </div>
+                <p className="text-[12.5px]">{log.entity_type} · {log.user_name}</p>
+                {log.details && <p className="text-[11.5px] text-muted-foreground">{log.details}</p>}
+              </div>
+            )}
+            empty={<div className="p-8 text-center text-muted-foreground">No audit logs yet</div>}
+          />
         </TabsContent>
       </Tabs>
     </div>

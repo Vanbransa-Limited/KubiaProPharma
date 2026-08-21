@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Link } from "react-router-dom";
 import {
@@ -249,34 +250,32 @@ export default function Dashboard() {
               View all <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-secondary/60 text-[10.5px] uppercase tracking-wider text-muted-foreground font-bold">
-                  <th className="text-left px-5 py-2">Invoice</th>
-                  <th className="text-left px-5 py-2">Customer</th>
-                  <th className="text-left px-5 py-2">Method</th>
-                  <th className="text-right px-5 py-2">Total</th>
-                  <th className="text-right px-5 py-2">When</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.length === 0 ? (
-                  <tr><td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">No sales yet</td></tr>
-                ) : sales.slice(0, 6).map((sale) => (
-                  <tr key={sale.id} className="border-t hover:bg-background">
-                    <td className="px-5 py-2.5 font-bold">{sale.invoice_number}</td>
-                    <td className="px-5 py-2.5">{sale.customer_name || "Walk-in"}</td>
-                    <td className="px-5 py-2.5">
-                      <span className="px-2 py-0.5 rounded-full bg-secondary text-xs font-semibold capitalize">{sale.payment_method || "—"}</span>
-                    </td>
-                    <td className="px-5 py-2.5 text-right font-bold tabular-nums">KSh {(sale.grand_total || 0).toLocaleString()}</td>
-                    <td className="px-5 py-2.5 text-right text-muted-foreground text-xs whitespace-nowrap">{moment(sale.created_date).fromNow()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            className="rounded-none border-0"
+            rows={sales.slice(0, 6)}
+            columns={[
+              { key: "invoice", header: "Invoice", className: "font-bold", render: (sale) => sale.invoice_number },
+              { key: "customer", header: "Customer", render: (sale) => sale.customer_name || "Walk-in" },
+              {
+                key: "method",
+                header: "Method",
+                render: (sale) => <span className="px-2 py-0.5 rounded-full bg-secondary text-xs font-semibold capitalize">{sale.payment_method || "—"}</span>,
+              },
+              { key: "total", header: "Total", headClassName: "text-right", className: "text-right font-bold tabular-nums", render: (sale) => "KSh " + (sale.grand_total || 0).toLocaleString() },
+              { key: "when", header: "When", headClassName: "text-right", className: "text-right text-muted-foreground text-xs whitespace-nowrap", render: (sale) => moment(sale.created_date).fromNow() },
+            ]}
+            renderCard={(sale) => (
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-bold truncate">{sale.invoice_number}</p>
+                  <p className="text-[12px] truncate">{sale.customer_name || "Walk-in"}</p>
+                  <p className="text-[11px] text-muted-foreground">{moment(sale.created_date).fromNow()}</p>
+                </div>
+                <p className="font-bold tabular-nums shrink-0">KSh {(sale.grand_total || 0).toLocaleString()}</p>
+              </div>
+            )}
+            empty={<div className="p-8 text-center text-muted-foreground">No sales yet</div>}
+          />
         </div>
 
         <div className={card}>
