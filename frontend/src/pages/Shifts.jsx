@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Clock, Play, Square, AlertTriangle, CheckCircle2, ChevronRight, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
 
-const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function Shifts() {
   const [shifts, setShifts] = useState([]);
@@ -26,6 +26,8 @@ export default function Shifts() {
   const [closeForm, setCloseForm] = useState({ closing_float: "", notes: "" });
   const [closing, setClosing] = useState(false);
   const [viewShift, setViewShift] = useState(null);
+  const [shiftStatusFilter, setShiftStatusFilter] = useState([]);
+  const [cashierFilter, setCashierFilter] = useState([]);
   const { toast } = useToast();
 
   useEffect(() => { load(); }, []);
@@ -149,39 +151,78 @@ export default function Shifts() {
         </div>
       )}
 
-      <div className={`${card} overflow-hidden`}>
-        <div className="p-4 border-b"><h3 className="text-sm font-semibold">Shift History</h3></div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-              <th className="p-3 font-semibold">Cashier</th><th className="p-3 font-semibold">Start</th><th className="p-3 font-semibold">End</th>
-              <th className="p-3 font-semibold text-right">Opening</th><th className="p-3 font-semibold text-right">Cash Sales</th>
-              <th className="p-3 font-semibold text-right">Total</th><th className="p-3 font-semibold text-right">Variance</th><th className="p-3 font-semibold">Txns</th><th className="p-3 font-semibold">Status</th><th></th>
-            </tr></thead>
-            <tbody>
-              {shifts.length === 0 ? <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">No shifts recorded</td></tr> :
-                shifts.map(s => (
-                  <tr key={s.id} className="border-b last:border-0 hover:bg-background">
-                    <td className="p-3 font-medium">{s.cashier_name}</td>
-                    <td className="p-3 whitespace-nowrap">{moment(s.start_time).format("DD MMM HH:mm")}</td>
-                    <td className="p-3 whitespace-nowrap">{s.end_time ? moment(s.end_time).format("DD MMM HH:mm") : "—"}</td>
-                    <td className="p-3 text-right tabular-nums">KSh {(s.opening_float || 0).toLocaleString()}</td>
-                    <td className="p-3 text-right tabular-nums">KSh {(s.cash_sales || 0).toLocaleString()}</td>
-                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(s.total_sales || 0).toLocaleString()}</td>
-                    <td className={`p-3 text-right font-semibold tabular-nums ${Math.abs(s.variance || 0) > 100 ? "text-danger" : "text-success"}`}>
-                      {s.variance != null ? `KSh ${s.variance.toLocaleString()}` : "—"}
-                    </td>
-                    <td className="p-3 tabular-nums">{s.transaction_count || 0}</td>
-                    <td className="p-3">{s.status === "open" ? <Pill tone="success">Open</Pill> : <Pill tone="muted">Closed</Pill>}</td>
-                    <td className="p-3 text-right">
-                      <button onClick={() => setViewShift(s)} className="text-primary hover:underline text-xs flex items-center gap-0.5">View <ChevronRight className="w-3 h-3" /></button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={shifts.filter((s) =>
+          (!shiftStatusFilter.length || shiftStatusFilter.includes(s.status)) &&
+          (!cashierFilter.length || cashierFilter.includes(s.cashier_name)))}
+        columns={[
+          {
+            key: "cashier",
+            header: "Cashier",
+            className: "font-medium",
+            render: (s) => s.cashier_name,
+            filter: {
+              label: "Cashier",
+              values: cashierFilter,
+              onValuesChange: setCashierFilter,
+              searchable: true,
+              options: facetOptions(shifts, (s) => s.cashier_name),
+            },
+          },
+          { key: "start", header: "Start", className: "whitespace-nowrap", render: (s) => moment(s.start_time).format("DD MMM HH:mm") },
+          { key: "end", header: "End", className: "whitespace-nowrap", render: (s) => (s.end_time ? moment(s.end_time).format("DD MMM HH:mm") : "—") },
+          { key: "opening", header: "Opening", headClassName: "text-right", className: "text-right tabular-nums", render: (s) => "KSh " + (s.opening_float || 0).toLocaleString() },
+          { key: "cash", header: "Cash Sales", headClassName: "text-right", className: "text-right tabular-nums", render: (s) => "KSh " + (s.cash_sales || 0).toLocaleString() },
+          { key: "total", header: "Total", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (s) => "KSh " + (s.total_sales || 0).toLocaleString() },
+          {
+            key: "variance",
+            header: "Variance",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (s) => (
+              <span className={`font-semibold tabular-nums ${Math.abs(s.variance || 0) > 100 ? "text-danger" : "text-success"}`}>
+                {s.variance != null ? "KSh " + s.variance.toLocaleString() : "—"}
+              </span>
+            ),
+          },
+          { key: "txns", header: "Txns", className: "tabular-nums", render: (s) => s.transaction_count || 0 },
+          {
+            key: "status",
+            header: "Status",
+            render: (s) => (s.status === "open" ? <Pill tone="success">Open</Pill> : <Pill tone="muted">Closed</Pill>),
+            filter: {
+              label: "Status",
+              values: shiftStatusFilter,
+              onValuesChange: setShiftStatusFilter,
+              options: facetOptions(shifts, (s) => s.status),
+            },
+          },
+          {
+            key: "actions",
+            header: "",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (s) => (
+              <button onClick={() => setViewShift(s)} className="text-primary hover:underline text-xs flex items-center gap-0.5 ml-auto">View <ChevronRight className="w-3 h-3" /></button>
+            ),
+          },
+        ]}
+        onRowClick={(s) => setViewShift(s)}
+        renderCard={(s) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{s.cashier_name}</p>
+              <p className="text-[11.5px] text-muted-foreground">{moment(s.start_time).format("DD MMM HH:mm")} to {s.end_time ? moment(s.end_time).format("DD MMM HH:mm") : "now"}</p>
+              <p className="text-[11.5px] text-muted-foreground">{s.transaction_count || 0} txns</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold tabular-nums">KSh {(s.total_sales || 0).toLocaleString()}</p>
+              {s.status === "open" ? <Pill tone="success">Open</Pill> : <Pill tone="muted">Closed</Pill>}
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No shifts recorded</div>}
+      />
 
       <Dialog open={showOpen} onOpenChange={setShowOpen}>
         <DialogContent>

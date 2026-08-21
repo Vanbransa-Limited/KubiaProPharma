@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { RotateCcw, Search, ArrowLeft, Check, Coins, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export default function Returns() {
 
   useEffect(() => { load(); }, []);
 
+  const [reasonFilter, setReasonFilter] = useState([]);
   const filteredReturns = returns.filter(r =>
     !search || r.return_number?.toLowerCase().includes(search.toLowerCase()) ||
     r.invoice_number?.toLowerCase().includes(search.toLowerCase()) ||
@@ -267,40 +269,43 @@ export default function Returns() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search by invoice or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <div className={`${card} overflow-hidden`}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-secondary/60">
-                  <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Invoice</th>
-                  <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Customer</th>
-                  <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date</th>
-                  <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Items</th>
-                  <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Total</th>
-                  <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredSales.length === 0 ? (
-                  <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No completed sales found</td></tr>
-                ) : filteredSales.map(s => (
-                  <tr key={s.id} className="border-b last:border-0 hover:bg-background">
-                    <td className="p-3 font-mono text-xs font-medium">{s.invoice_number}</td>
-                    <td className="p-3">{s.customer_name || "Walk-in"}</td>
-                    <td className="p-3 text-muted-foreground">{moment(s.created_date).format("DD MMM YYYY")}</td>
-                    <td className="p-3 text-right tabular-nums">{s.items?.length || 0}</td>
-                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(s.grand_total || 0).toLocaleString()}</td>
-                    <td className="p-3 text-right">
-                      <Button size="sm" variant="outline" onClick={() => startReturn(s)} className="gap-1.5">
-                        <RotateCcw className="w-3.5 h-3.5" /> Return
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          rows={filteredSales}
+          columns={[
+            { key: "inv", header: "Invoice", className: "font-mono text-xs font-medium", render: (s) => s.invoice_number },
+            { key: "customer", header: "Customer", render: (s) => s.customer_name || "Walk-in" },
+            { key: "date", header: "Date", className: "text-muted-foreground", render: (s) => moment(s.created_date).format("DD MMM YYYY") },
+            { key: "items", header: "Items", headClassName: "text-right", className: "text-right tabular-nums", render: (s) => s.items?.length || 0 },
+            { key: "total", header: "Total", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (s) => "KSh " + (s.grand_total || 0).toLocaleString() },
+            {
+              key: "action",
+              header: "Action",
+              headClassName: "text-right",
+              className: "text-right",
+              render: (s) => (
+                <Button size="sm" variant="outline" onClick={() => startReturn(s)} className="gap-1.5">
+                  <RotateCcw className="w-3.5 h-3.5" /> Return
+                </Button>
+              ),
+            },
+          ]}
+          renderCard={(s) => (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-mono text-[12.5px] font-semibold truncate">{s.invoice_number}</p>
+                <p className="text-[12.5px] truncate">{s.customer_name || "Walk-in"}</p>
+                <p className="text-[11.5px] text-muted-foreground">{moment(s.created_date).format("DD MMM YYYY")}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="font-bold tabular-nums">KSh {(s.grand_total || 0).toLocaleString()}</p>
+                <Button size="sm" variant="outline" onClick={() => startReturn(s)} className="gap-1.5 mt-1">
+                  <RotateCcw className="w-3.5 h-3.5" /> Return
+                </Button>
+              </div>
+            </div>
+          )}
+          empty={<div className="p-8 text-center text-muted-foreground">No completed sales found</div>}
+        />
       </div>
     );
   }
@@ -330,44 +335,51 @@ export default function Returns() {
         <Input placeholder="Search returns..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
       </div>
 
-      <div className={`${card} overflow-hidden`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Return #</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Invoice</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Customer</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Items</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Reason</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Refund</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredReturns.length === 0 ? (
-                <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No returns yet</td></tr>
-              ) : filteredReturns.map(r => (
-                <tr key={r.id} className="border-b last:border-0 hover:bg-background">
-                  <td className="p-3 font-mono text-xs font-medium">{r.return_number}</td>
-                  <td className="p-3 font-mono text-xs">{r.invoice_number}</td>
-                  <td className="p-3">{r.customer_name || "Walk-in"}</td>
-                  <td className="p-3 text-muted-foreground">{moment(r.created_date).format("DD MMM YYYY")}</td>
-                  <td className="p-3 text-right tabular-nums">{r.items?.length || 0}</td>
-                  <td className="p-3">
-                    <Pill tone="warning">{r.reason?.replace("_", " ")}</Pill>
-                  </td>
-                  <td className="p-3 text-right font-semibold text-danger tabular-nums">KSh {(r.total_refund || 0).toLocaleString()}</td>
-                  <td className="p-3 text-right">
-                    <button onClick={() => setSelectedSale(r)} className="p-1.5 rounded-lg hover:bg-secondary text-xs text-primary font-medium transition-colors">View</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filteredReturns.filter((r) => !reasonFilter.length || reasonFilter.includes(r.reason))}
+        columns={[
+          { key: "ret", header: "Return #", className: "font-mono text-xs font-medium", render: (r) => r.return_number },
+          { key: "inv", header: "Invoice", className: "font-mono text-xs", render: (r) => r.invoice_number },
+          { key: "customer", header: "Customer", render: (r) => r.customer_name || "Walk-in" },
+          { key: "date", header: "Date", className: "text-muted-foreground", render: (r) => moment(r.created_date).format("DD MMM YYYY") },
+          { key: "items", header: "Items", headClassName: "text-right", className: "text-right tabular-nums", render: (r) => r.items?.length || 0 },
+          {
+            key: "reason",
+            header: "Reason",
+            render: (r) => <Pill tone="warning">{r.reason?.replace("_", " ")}</Pill>,
+            filter: {
+              label: "Reason",
+              values: reasonFilter,
+              onValuesChange: setReasonFilter,
+              options: facetOptions(returns, (r) => r.reason, (v) => String(v).replace("_", " ")),
+            },
+          },
+          { key: "refund", header: "Refund", headClassName: "text-right", className: "text-right font-semibold text-danger tabular-nums", render: (r) => "KSh " + (r.total_refund || 0).toLocaleString() },
+          {
+            key: "actions",
+            header: "Actions",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (r) => (
+              <button onClick={() => setSelectedSale(r)} className="p-1.5 rounded-lg hover:bg-secondary text-xs text-primary font-medium transition-colors">View</button>
+            ),
+          },
+        ]}
+        renderCard={(r) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[12.5px] font-semibold truncate">{r.return_number}</p>
+              <p className="text-[12px] text-muted-foreground truncate">vs {r.invoice_number} · {r.customer_name || "Walk-in"}</p>
+              <p className="text-[11.5px] text-muted-foreground">{moment(r.created_date).format("DD MMM YYYY")}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold text-danger tabular-nums">KSh {(r.total_refund || 0).toLocaleString()}</p>
+              <Pill tone="warning">{r.reason?.replace("_", " ")}</Pill>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No returns yet</div>}
+      />
 
       {/* Return details dialog */}
       <Dialog open={!!selectedSale} onOpenChange={() => setSelectedSale(null)}>

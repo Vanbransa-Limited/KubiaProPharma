@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import DataTable from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, ListChecks, Rows3, PackagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -231,30 +232,30 @@ export default function BulkStockUpdate() {
               )}
             </Button>
           </div>
-          <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-secondary/60">
-                <tr className="border-b">
-                  {["#", "SKU", "Batch", "Qty", "Expiry", "Price", "Location"].map(h => (
-                    <th key={h} className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {preview.map((row, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-background">
-                    <td className="p-2.5 text-muted-foreground text-xs tabular-nums">{i + 1}</td>
-                    <td className="p-2.5 font-mono text-xs">{row.sku}</td>
-                    <td className="p-2.5 font-mono text-xs">{row.batch_no}</td>
-                    <td className="p-2.5 text-right font-medium tabular-nums">{row.quantity_received}</td>
-                    <td className="p-2.5 text-xs text-muted-foreground">{row.expiry_date ? moment(row.expiry_date).format("MMM YYYY") : "—"}</td>
-                    <td className="p-2.5 text-right tabular-nums">{row.purchase_price ? `KSh ${row.purchase_price}` : "—"}</td>
-                    <td className="p-2.5 text-xs text-muted-foreground">{row.location || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <DataTable
+          className="rounded-none border-0"
+          rows={preview}
+          rowKey={(row) => `${row.sku}-${row.batch_no}`}
+          columns={[
+            { key: "sku", header: "SKU", className: "font-mono text-xs", render: (row) => row.sku },
+            { key: "batch", header: "Batch", className: "font-mono text-xs", render: (row) => row.batch_no },
+            { key: "qty", header: "Qty", headClassName: "text-right", className: "text-right font-medium tabular-nums", render: (row) => row.quantity_received },
+            { key: "expiry", header: "Expiry", className: "text-xs text-muted-foreground", render: (row) => (row.expiry_date ? moment(row.expiry_date).format("MMM YYYY") : "—") },
+            { key: "price", header: "Cost", headClassName: "text-right", className: "text-right tabular-nums", render: (row) => (row.purchase_price ? "KSh " + row.purchase_price : "—") },
+            { key: "location", header: "Location", className: "text-xs text-muted-foreground", render: (row) => row.location || "—" },
+          ]}
+          renderCard={(row) => (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-mono text-[12.5px] font-semibold truncate">{row.sku}</p>
+                <p className="text-[11.5px] font-mono text-muted-foreground truncate">{row.batch_no}</p>
+                <p className="text-[11.5px] text-muted-foreground">{row.expiry_date ? moment(row.expiry_date).format("MMM YYYY") : "—"} · {row.location || "—"}</p>
+              </div>
+              <p className="font-bold tabular-nums shrink-0">{row.quantity_received}</p>
+            </div>
+          )}
+          empty={<div className="p-8 text-center text-muted-foreground">Nothing to import</div>}
+          />
         </div>
       )}
 

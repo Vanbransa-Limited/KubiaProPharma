@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { ClipboardList, Plus, Search, AlertTriangle, Scan, QrCode, SlidersHorizontal, XCircle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,9 @@ export default function Inventory() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState([]);
+  const [expiryFilter, setExpiryFilter] = useState([]);
+  const [locationFilter, setLocationFilter] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ product_id: "", batch_no: "", expiry_date: "", manufacture_date: "", purchase_price: 0, mrp: 0, quantity_received: 0, location: "", supplier_name: "" });
   const [saving, setSaving] = useState(false);
@@ -70,8 +73,10 @@ export default function Inventory() {
 
   const filtered = batches.filter(b => {
     const matchSearch = !search || b.product_name?.toLowerCase().includes(search.toLowerCase()) || b.batch_no?.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === "all" || b.status === statusFilter;
-    return matchSearch && matchStatus;
+    const matchStatus = !statusFilter.length || statusFilter.includes(b.status);
+    const matchExpiry = !expiryFilter.length || expiryFilter.includes(getExpiryStatus(b.expiry_date));
+    const matchLocation = !locationFilter.length || locationFilter.includes(b.location || "—");
+    return matchSearch && matchStatus && matchExpiry && matchLocation;
   });
 
   const handleAddBatch = async () => {
@@ -136,78 +141,104 @@ export default function Inventory() {
         <Button variant="outline" className="gap-2" onClick={() => setScannerOpen(true)}>
           <Scan className="w-4 h-4" /> Scan QR
         </Button>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="available">Available</SelectItem>
-            <SelectItem value="low">Low</SelectItem>
-            <SelectItem value="expired">Expired</SelectItem>
-            <SelectItem value="quarantined">Quarantined</SelectItem>
-            <SelectItem value="depleted">Depleted</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
-      <div className="bg-card rounded-2xl border overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="text-left p-3 font-semibold text-muted-foreground">Product</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Batch No</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Expiry</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Received</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Available</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Sold</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Location</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground">Status</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No batches found</td></tr>
-              ) : filtered.map(b => {
-                const expiryStatus = getExpiryStatus(b.expiry_date);
-                return (
-                  <tr key={b.id} className="border-b last:border-0 hover:bg-muted/20">
-                    <td className="p-3 font-medium">{b.product_name}</td>
-                    <td className="p-3 font-mono text-xs">
-                    <div className="flex items-center gap-1.5">
-                      {b.batch_no}
-                      <button onClick={() => { setQrValue(b.batch_no); setQrTitle(`${b.product_name} — Batch ${b.batch_no}`); setShowQr(true); }} className="p-1 rounded hover:bg-muted">
-                        <QrCode className="w-3.5 h-3.5 text-primary" />
-                      </button>
-                    </div>
-                  </td>
-                    <td className="p-3">
-                      <span className={`flex items-center gap-1 ${
-                        expiryStatus === "expired" ? "text-danger font-semibold" : expiryStatus === "critical" ? "text-warning font-semibold" : ""
-                      }`}>
-                        {expiryStatus !== "ok" && <AlertTriangle className="w-3.5 h-3.5" />}
-                        {moment(b.expiry_date).format("MMM YYYY")}
-                      </span>
-                    </td>
-                    <td className="p-3 text-right tabular-nums">{b.quantity_received}</td>
-                    <td className="p-3 text-right font-semibold tabular-nums">{b.quantity_available}</td>
-                    <td className="p-3 text-right text-muted-foreground tabular-nums">{b.quantity_sold || 0}</td>
-                    <td className="p-3 text-muted-foreground">{b.location || "—"}</td>
-                    <td className="p-3">
-                      <Pill tone={statusTone(b.status)}>{b.status}</Pill>
-                      </td>
-                      <td className="p-3 text-right">
-                      <button onClick={() => setAdjustBatch(b)} className="p-1.5 rounded-lg hover:bg-primary/5" title="Adjust stock">
-                       <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
-                      </button>
-                      </td>
-                      </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        columns={[
+          { key: "product", header: "Product", className: "font-medium", render: (b) => b.product_name },
+          {
+            key: "batch",
+            header: "Batch No",
+            className: "font-mono text-xs",
+            render: (b) => (
+              <div className="flex items-center gap-1.5">
+                {b.batch_no}
+                <button onClick={() => { setQrValue(b.batch_no); setQrTitle(`${b.product_name} — Batch ${b.batch_no}`); setShowQr(true); }} className="p-1 rounded hover:bg-muted">
+                  <QrCode className="w-3.5 h-3.5 text-primary" />
+                </button>
+              </div>
+            ),
+          },
+          {
+            key: "expiry",
+            header: "Expiry",
+            render: (b) => {
+              const st = getExpiryStatus(b.expiry_date);
+              return (
+                <span className={`flex items-center gap-1 ${st === "expired" ? "text-danger font-semibold" : st === "critical" ? "text-warning font-semibold" : ""}`}>
+                  {st !== "ok" && <AlertTriangle className="w-3.5 h-3.5" />}
+                  {moment(b.expiry_date).format("MMM YYYY")}
+                </span>
+              );
+            },
+            filter: {
+              label: "Expiry",
+              values: expiryFilter,
+              onValuesChange: setExpiryFilter,
+              options: facetOptions(batches, (b) => getExpiryStatus(b.expiry_date), (v) => v.charAt(0).toUpperCase() + v.slice(1)),
+            },
+          },
+          { key: "received", header: "Received", headClassName: "text-right", className: "text-right tabular-nums", render: (b) => b.quantity_received },
+          { key: "available", header: "Available", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (b) => b.quantity_available },
+          { key: "sold", header: "Sold", headClassName: "text-right", className: "text-right text-muted-foreground tabular-nums", render: (b) => b.quantity_sold || 0 },
+          {
+            key: "location",
+            header: "Location",
+            className: "text-muted-foreground",
+            render: (b) => b.location || "—",
+            filter: {
+              label: "Location",
+              values: locationFilter,
+              onValuesChange: setLocationFilter,
+              searchable: true,
+              options: facetOptions(batches, (b) => b.location || "—"),
+            },
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (b) => <Pill tone={statusTone(b.status)}>{b.status}</Pill>,
+            filter: {
+              label: "Status",
+              values: statusFilter,
+              onValuesChange: setStatusFilter,
+              options: facetOptions(batches, (b) => b.status),
+            },
+          },
+          {
+            key: "actions",
+            header: "Actions",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (b) => (
+              <button onClick={() => setAdjustBatch(b)} className="p-1.5 rounded-lg hover:bg-primary/5" title="Adjust stock">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+              </button>
+            ),
+          },
+        ]}
+        renderCard={(b) => {
+          const st = getExpiryStatus(b.expiry_date);
+          return (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold truncate">{b.product_name}</p>
+                <p className="text-[12px] font-mono text-muted-foreground truncate">{b.batch_no}</p>
+                <p className={`text-[12px] mt-0.5 ${st === "expired" ? "text-danger font-semibold" : st === "critical" ? "text-warning font-semibold" : "text-muted-foreground"}`}>
+                  Exp {moment(b.expiry_date).format("MMM YYYY")} · {b.location || "—"}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="font-bold tabular-nums">{b.quantity_available}</p>
+                <p className="text-[11px] text-muted-foreground">available</p>
+                <button onClick={() => setAdjustBatch(b)} className="mt-1 p-1.5 rounded-lg hover:bg-primary/5"><SlidersHorizontal className="w-3.5 h-3.5 text-primary" /></button>
+              </div>
+            </div>
+          );
+        }}
+        empty={<div className="p-8 text-center text-muted-foreground">No batches found</div>}
+      />
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent className="max-w-md">

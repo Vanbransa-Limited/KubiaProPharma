@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Plus, Trash2, CreditCard, TrendingDown, AlertCircle, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ export default function SupplierPayments() {
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [payMethodFilter, setPayMethodFilter] = useState([]);
+  const [paySupplierFilter, setPaySupplierFilter] = useState([]);
   const [form, setForm] = useState({ supplier_id: "", supplier_name: "", amount: "", payment_date: moment().format("YYYY-MM-DD"), payment_method: "bank", reference: "", po_id: "", po_number: "", notes: "" });
   const { toast } = useToast();
 
@@ -83,47 +86,86 @@ export default function SupplierPayments() {
       ]} />
 
       {outstanding.length > 0 && (
-        <div className={`${card} overflow-hidden`}>
-          <div className="p-4 border-b"><h3 className="text-sm font-semibold">Outstanding Balances</h3></div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground"><th className="p-3 font-semibold">Supplier</th><th className="p-3 font-semibold text-right">PO Total</th><th className="p-3 font-semibold text-right">Paid</th><th className="p-3 font-semibold text-right">Outstanding</th></tr></thead>
-              <tbody>
-                {outstanding.map((o, i) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-background">
-                    <td className="p-3 font-medium">{o.name}</td>
-                    <td className="p-3 text-right tabular-nums">KSh {o.poTotal.toLocaleString()}</td>
-                    <td className="p-3 text-right text-success tabular-nums">KSh {o.paidTotal.toLocaleString()}</td>
-                    <td className="p-3 text-right font-semibold text-danger tabular-nums">KSh {o.outstanding.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          rows={outstanding}
+          rowKey={(o) => o.name}
+          columns={[
+            { key: "name", header: "Supplier", className: "font-medium", render: (o) => o.name },
+            { key: "po", header: "PO Total", headClassName: "text-right", className: "text-right tabular-nums", render: (o) => "KSh " + o.poTotal.toLocaleString() },
+            { key: "paid", header: "Paid", headClassName: "text-right", className: "text-right text-success tabular-nums", render: (o) => "KSh " + o.paidTotal.toLocaleString() },
+            { key: "out", header: "Outstanding", headClassName: "text-right", className: "text-right font-semibold text-danger tabular-nums", render: (o) => "KSh " + o.outstanding.toLocaleString() },
+          ]}
+          renderCard={(o) => (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold truncate">{o.name}</p>
+                <p className="text-[11.5px] text-muted-foreground">PO KSh {o.poTotal.toLocaleString()} · paid KSh {o.paidTotal.toLocaleString()}</p>
+              </div>
+              <p className="font-bold text-danger tabular-nums shrink-0">KSh {o.outstanding.toLocaleString()}</p>
+            </div>
+          )}
+          empty={<div className="p-8 text-center text-muted-foreground">Nothing outstanding</div>}
+        />
       )}
 
       <div className={`${card} overflow-hidden`}>
         <div className="p-4 border-b"><h3 className="text-sm font-semibold">Payment History</h3></div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground"><th className="p-3 font-semibold">Date</th><th className="p-3 font-semibold">Supplier</th><th className="p-3 font-semibold">PO Ref</th><th className="p-3 font-semibold text-right">Amount</th><th className="p-3 font-semibold">Method</th><th className="p-3 font-semibold">Reference</th><th className="p-3"></th></tr></thead>
-            <tbody>
-              {payments.length === 0 ? <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No payments recorded</td></tr> :
-                payments.map(p => (
-                  <tr key={p.id} className="border-b last:border-0 hover:bg-background">
-                    <td className="p-3">{moment(p.payment_date).format("DD MMM YYYY")}</td>
-                    <td className="p-3 font-medium">{p.supplier_name}</td>
-                    <td className="p-3 text-muted-foreground">{p.po_number || "—"}</td>
-                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(p.amount || 0).toLocaleString()}</td>
-                    <td className="p-3 capitalize text-muted-foreground">{p.payment_method}</td>
-                    <td className="p-3 text-muted-foreground">{p.reference || "—"}</td>
-                    <td className="p-3"><button onClick={() => remove(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><Trash2 className="w-3.5 h-3.5" /></button></td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          className="rounded-none border-0"
+          rows={payments.filter((p) =>
+            (!payMethodFilter.length || payMethodFilter.includes(p.payment_method)) &&
+            (!paySupplierFilter.length || paySupplierFilter.includes(p.supplier_name)))}
+          columns={[
+            { key: "date", header: "Date", render: (p) => moment(p.payment_date).format("DD MMM YYYY") },
+            {
+              key: "supplier",
+              header: "Supplier",
+              className: "font-medium",
+              render: (p) => p.supplier_name,
+              filter: {
+                label: "Supplier",
+                values: paySupplierFilter,
+                onValuesChange: setPaySupplierFilter,
+                searchable: true,
+                options: facetOptions(payments, (p) => p.supplier_name),
+              },
+            },
+            { key: "po", header: "PO Ref", className: "text-muted-foreground", render: (p) => p.po_number || "—" },
+            { key: "amount", header: "Amount", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => "KSh " + (p.amount || 0).toLocaleString() },
+            {
+              key: "method",
+              header: "Method",
+              className: "capitalize text-muted-foreground",
+              render: (p) => p.payment_method,
+              filter: {
+                label: "Method",
+                values: payMethodFilter,
+                onValuesChange: setPayMethodFilter,
+                options: facetOptions(payments, (p) => p.payment_method, (v) => String(v).charAt(0).toUpperCase() + String(v).slice(1)),
+              },
+            },
+            { key: "ref", header: "Reference", className: "text-muted-foreground", render: (p) => p.reference || "—" },
+            {
+              key: "actions",
+              header: "",
+              headClassName: "w-[52px]",
+              render: (p) => (
+                <button onClick={() => remove(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+              ),
+            },
+          ]}
+          renderCard={(p) => (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold truncate">{p.supplier_name}</p>
+                <p className="text-[11.5px] text-muted-foreground">{moment(p.payment_date).format("DD MMM YYYY")} · <span className="capitalize">{p.payment_method}</span></p>
+                <p className="text-[11.5px] text-muted-foreground truncate">{p.po_number || "—"}</p>
+              </div>
+              <p className="font-bold tabular-nums shrink-0">KSh {(p.amount || 0).toLocaleString()}</p>
+            </div>
+          )}
+          empty={<div className="p-8 text-center text-muted-foreground">No payments recorded</div>}
+        />
       </div>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>

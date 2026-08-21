@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Plus, Trash2, ShieldCheck, ArrowDownCircle, ArrowUpCircle, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,9 @@ export default function ControlledDrugs() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
-  const [filter, setFilter] = useState("all");
+  const [productFilter, setProductFilter] = useState([]);
+  const [typeFilter, setTypeFilter] = useState([]);
+  const [scheduleFilter, setScheduleFilter] = useState([]);
   const [form, setForm] = useState({ product_id: "", product_name: "", batch_no: "", cd_schedule: "", transaction_type: "dispensed", quantity: "", patient_name: "", prescriber_name: "", pharmacist_name: "", transaction_date: moment().format("YYYY-MM-DDTHH:mm"), reference: "", notes: "" });
   const { toast } = useToast();
 
@@ -72,7 +75,11 @@ export default function ControlledDrugs() {
     });
   };
 
-  const filtered = filter === "all" ? logs : logs.filter(l => l.product_id === filter);
+  const filtered = logs
+    .filter(l => !productFilter.length || productFilter.includes(l.product_name))
+    .filter(l =>
+      (!typeFilter.length || typeFilter.includes(l.transaction_type)) &&
+      (!scheduleFilter.length || scheduleFilter.includes(l.cd_schedule || "—")));
   const controlledProducts = products.filter(p => p.is_controlled);
 
   const txnTone = (t) => ({ received: "success", returned: "success", dispensed: "primary", destroyed: "danger", adjusted: "warning" }[t] || "muted");
@@ -100,44 +107,77 @@ export default function ControlledDrugs() {
         All controlled drug transactions are permanently logged for regulatory compliance. Every entry includes pharmacist name, patient, and prescriber details.
       </div>
 
-      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
-        <div className="flex items-center gap-2 p-4 border-b">
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-64"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Controlled Products</SelectItem>
-              {controlledProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <span className="text-sm text-muted-foreground">{filtered.length} entries</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b bg-secondary/60 text-left">
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date/Time</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Product</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Schedule</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Type</th>
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Qty</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide text-right">Balance</th>
-              <th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Patient</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Prescriber</th><th className="p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Pharmacist</th><th className="p-3"></th>
-            </tr></thead>
-            <tbody>
-              {filtered.length === 0 ? <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">No controlled drug transactions logged</td></tr> :
-                filtered.map(l => (
-                  <tr key={l.id} className="border-b last:border-0 hover:bg-background transition-colors">
-                    <td className="p-3 whitespace-nowrap">{moment(l.transaction_date).format("DD MMM YYYY HH:mm")}</td>
-                    <td className="p-3 font-medium">{l.product_name}</td>
-                    <td className="p-3">{l.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{l.cd_schedule.toUpperCase()}</span> : "—"}</td>
-                    <td className="p-3"><Pill tone={txnTone(l.transaction_type)}>{l.transaction_type}</Pill></td>
-                    <td className="p-3 text-right font-semibold tabular-nums">{l.quantity}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{l.balance_after ?? "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.patient_name || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.prescriber_name || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{l.pharmacist_name || "—"}</td>
-                    <td className="p-3"><button onClick={() => remove(l.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><Trash2 className="w-3.5 h-3.5" /></button></td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <p className="text-sm text-muted-foreground">{filtered.length} entries</p>
+
+      <DataTable
+        rows={filtered}
+        columns={[
+          { key: "when", header: "Date/Time", className: "whitespace-nowrap", render: (l) => moment(l.transaction_date).format("DD MMM YYYY HH:mm") },
+          {
+            key: "product",
+            header: "Product",
+            className: "font-medium",
+            render: (l) => l.product_name,
+            filter: {
+              label: "Product",
+              values: productFilter,
+              onValuesChange: setProductFilter,
+              searchable: true,
+              allLabel: "All controlled products",
+              options: facetOptions(logs, (l) => l.product_name),
+            },
+          },
+          {
+            key: "schedule",
+            header: "Schedule",
+            render: (l) => (l.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{l.cd_schedule.toUpperCase()}</span> : "—"),
+            filter: {
+              label: "Schedule",
+              values: scheduleFilter,
+              onValuesChange: setScheduleFilter,
+              options: facetOptions(logs, (l) => l.cd_schedule || "—", (v) => String(v).toUpperCase()),
+            },
+          },
+          {
+            key: "type",
+            header: "Type",
+            render: (l) => <Pill tone={txnTone(l.transaction_type)}>{l.transaction_type}</Pill>,
+            filter: {
+              label: "Type",
+              values: typeFilter,
+              onValuesChange: setTypeFilter,
+              options: facetOptions(logs, (l) => l.transaction_type),
+            },
+          },
+          { key: "qty", header: "Qty", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (l) => l.quantity },
+          { key: "balance", header: "Balance", headClassName: "text-right", className: "text-right font-mono tabular-nums", render: (l) => l.balance_after ?? "—" },
+          { key: "patient", header: "Patient", className: "text-muted-foreground", render: (l) => l.patient_name || "—" },
+          { key: "prescriber", header: "Prescriber", className: "text-muted-foreground", render: (l) => l.prescriber_name || "—" },
+          { key: "pharmacist", header: "Pharmacist", className: "text-muted-foreground", render: (l) => l.pharmacist_name || "—" },
+          {
+            key: "actions",
+            header: "",
+            headClassName: "w-[52px]",
+            render: (l) => (
+              <button onClick={() => remove(l.id)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+            ),
+          },
+        ]}
+        renderCard={(l) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{l.product_name}</p>
+              <p className="text-[11.5px] text-muted-foreground">{moment(l.transaction_date).format("DD MMM YYYY HH:mm")}</p>
+              <p className="text-[11.5px] text-muted-foreground truncate">Patient {l.patient_name || "—"}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold tabular-nums">{l.quantity}</p>
+              <Pill tone={txnTone(l.transaction_type)}>{l.transaction_type}</Pill>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No controlled drug transactions logged</div>}
+      />
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent className="max-w-lg">

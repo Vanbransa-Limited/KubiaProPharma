@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Search, Eye, RotateCcw, Receipt, TrendingUp, ShoppingCart, Coins } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
@@ -15,7 +15,8 @@ export default function Sales() {
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState([]);
+  const [payFilter, setPayFilter] = useState([]);
   const [selectedSale, setSelectedSale] = useState(null);
   const [invoiceSale, setInvoiceSale] = useState(null);
   const { toast } = useToast();
@@ -32,8 +33,9 @@ export default function Sales() {
 
   const filtered = sales.filter(s => {
     const matchSearch = !search || s.invoice_number?.toLowerCase().includes(search.toLowerCase()) || s.customer_name?.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === "all" || s.status === statusFilter;
-    return matchSearch && matchStatus;
+    const matchStatus = !statusFilter.length || statusFilter.includes(s.status);
+    const matchPay = !payFilter.length || payFilter.includes(s.payment_method);
+    return matchSearch && matchStatus && matchPay;
   });
 
   const handleReturn = async (sale) => {
@@ -91,63 +93,73 @@ export default function Sales() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search sales..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="returned">Returned</SelectItem>
-            <SelectItem value="voided">Voided</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
-      <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Invoice</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Customer</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Date</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Items</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Total</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Payment</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Status</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">No sales found</td></tr>
-              ) : filtered.map(s => (
-                <tr key={s.id} className="border-b last:border-0 hover:bg-background transition-colors">
-                  <td className="p-3 font-mono text-xs font-medium">{s.invoice_number}</td>
-                  <td className="p-3">{s.customer_name || "Walk-in"}</td>
-                  <td className="p-3 text-muted-foreground">{moment(s.created_date).format("DD MMM YYYY, h:mm A")}</td>
-                  <td className="p-3 text-right tabular-nums">{s.items?.length || 0}</td>
-                  <td className="p-3 text-right font-semibold tabular-nums">KSh {(s.grand_total || 0).toLocaleString()}</td>
-                  <td className="p-3"><span className="capitalize">{s.payment_method}</span></td>
-                  <td className="p-3">
-                    <Pill tone={s.status === "completed" ? "success" : s.status === "returned" ? "danger" : "muted"}>{s.status}</Pill>
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setSelectedSale(s)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
-                      {s.status === "completed" && (
-                        <button onClick={() => setInvoiceSale(s)} className="p-1.5 rounded-lg hover:bg-success/10 transition-colors" title="View invoice"><Receipt className="w-3.5 h-3.5 text-success" /></button>
-                      )}
-                      {s.status === "completed" && (
-                        <button onClick={() => handleReturn(s)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><RotateCcw className="w-3.5 h-3.5" /></button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        columns={[
+          { key: "invoice", header: "Invoice", className: "font-mono text-xs font-medium", render: (s) => s.invoice_number },
+          { key: "customer", header: "Customer", render: (s) => s.customer_name || "Walk-in" },
+          { key: "date", header: "Date", className: "text-muted-foreground", render: (s) => moment(s.created_date).format("DD MMM YYYY, h:mm A") },
+          { key: "items", header: "Items", headClassName: "text-right", className: "text-right tabular-nums", render: (s) => s.items?.length || 0 },
+          { key: "total", header: "Total", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (s) => "KSh " + (s.grand_total || 0).toLocaleString() },
+          {
+            key: "payment",
+            header: "Payment",
+            render: (s) => <span className="capitalize">{s.payment_method}</span>,
+            filter: {
+              label: "Payment",
+              values: payFilter,
+              onValuesChange: setPayFilter,
+              options: facetOptions(sales, (s) => s.payment_method, (v) => String(v).charAt(0).toUpperCase() + String(v).slice(1)),
+            },
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (s) => <Pill tone={s.status === "completed" ? "success" : s.status === "returned" ? "danger" : "muted"}>{s.status}</Pill>,
+            filter: {
+              label: "Status",
+              values: statusFilter,
+              onValuesChange: setStatusFilter,
+              options: facetOptions(sales, (s) => s.status),
+            },
+          },
+          {
+            key: "actions",
+            header: "Actions",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (s) => (
+              <div className="flex items-center justify-end gap-1">
+                <button onClick={() => setSelectedSale(s)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                {s.status === "completed" && (
+                  <button onClick={() => setInvoiceSale(s)} className="p-1.5 rounded-lg hover:bg-success/10 transition-colors" title="View invoice"><Receipt className="w-3.5 h-3.5 text-success" /></button>
+                )}
+                {s.status === "completed" && (
+                  <button onClick={() => handleReturn(s)} className="p-1.5 rounded-lg text-muted-foreground hover:bg-danger/10 hover:text-danger transition-colors"><RotateCcw className="w-3.5 h-3.5" /></button>
+                )}
+              </div>
+            ),
+          },
+        ]}
+        onRowClick={(s) => setSelectedSale(s)}
+        renderCard={(s) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[12.5px] font-semibold truncate">{s.invoice_number}</p>
+              <p className="text-[12.5px] truncate">{s.customer_name || "Walk-in"}</p>
+              <p className="text-[11.5px] text-muted-foreground">{moment(s.created_date).format("DD MMM YYYY, h:mm A")}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold tabular-nums">KSh {(s.grand_total || 0).toLocaleString()}</p>
+              <p className="text-[11.5px] capitalize text-muted-foreground">{s.payment_method}</p>
+              <Pill tone={s.status === "completed" ? "success" : s.status === "returned" ? "danger" : "muted"}>{s.status}</Pill>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No sales found</div>}
+      />
 
       <Dialog open={!!selectedSale} onOpenChange={() => setSelectedSale(null)}>
         <DialogContent className="max-w-md">

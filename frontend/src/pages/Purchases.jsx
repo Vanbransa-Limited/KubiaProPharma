@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Truck, Plus, Search, Eye, Check, Mail, Clock, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 import moment from "moment";
 
-const card = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 const statusTone = (s) =>
   s === "received" ? "success" :
@@ -23,6 +23,8 @@ export default function Purchases() {
   const [orders, setOrders] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [products, setProducts] = useState([]);
+  const [statusFilter, setStatusFilter] = useState([]);
+  const [supplierFilter, setSupplierFilter] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
@@ -49,7 +51,9 @@ export default function Purchases() {
   useEffect(() => { load(); }, []);
 
   const filtered = orders.filter(o =>
-    !search || o.po_number?.toLowerCase().includes(search.toLowerCase()) || o.supplier_name?.toLowerCase().includes(search.toLowerCase())
+    (!statusFilter.length || statusFilter.includes(o.status)) &&
+    (!supplierFilter.length || supplierFilter.includes(o.supplier_name)) &&
+    (!search || o.po_number?.toLowerCase().includes(search.toLowerCase()) || o.supplier_name?.toLowerCase().includes(search.toLowerCase()))
   );
 
   const addItemToOrder = () => {
@@ -145,50 +149,69 @@ export default function Purchases() {
         <Input placeholder="Search orders..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
       </div>
 
-      <div className={`${card} overflow-hidden`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">PO Number</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Supplier</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Date</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Items</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Total</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Status</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase tracking-wide">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No orders found</td></tr>
-              ) : filtered.map(o => (
-                <tr key={o.id} className="border-b last:border-0 hover:bg-background">
-                  <td className="p-3 font-mono text-xs font-medium">{o.po_number}</td>
-                  <td className="p-3">{o.supplier_name}</td>
-                  <td className="p-3 text-muted-foreground">{moment(o.created_date).format("DD MMM YYYY")}</td>
-                  <td className="p-3 text-right tabular-nums">{o.items?.length || 0}</td>
-                  <td className="p-3 text-right font-semibold tabular-nums">KSh {(o.total_amount || 0).toLocaleString()}</td>
-                  <td className="p-3">
-                    <Pill tone={statusTone(o.status)}>{o.status}</Pill>
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setSelectedOrder(o)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="View"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
-                      {o.status === "draft" && (
-                        <button onClick={() => markSent(o)} className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors" title="Send to supplier"><Mail className="w-3.5 h-3.5 text-primary" /></button>
-                      )}
-                      {o.status !== "received" && o.status !== "cancelled" && (
-                        <button onClick={() => markReceived(o)} className="p-1.5 rounded-lg hover:bg-success/10 transition-colors" title="Mark received"><Check className="w-3.5 h-3.5 text-success" /></button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        columns={[
+          { key: "po", header: "PO Number", className: "font-mono text-xs font-medium", render: (o) => o.po_number },
+          {
+            key: "supplier",
+            header: "Supplier",
+            render: (o) => o.supplier_name,
+            filter: {
+              label: "Supplier",
+              values: supplierFilter,
+              onValuesChange: setSupplierFilter,
+              searchable: true,
+              options: facetOptions(orders, (o) => o.supplier_name),
+            },
+          },
+          { key: "date", header: "Date", className: "text-muted-foreground", render: (o) => moment(o.created_date).format("DD MMM YYYY") },
+          { key: "items", header: "Items", headClassName: "text-right", className: "text-right tabular-nums", render: (o) => o.items?.length || 0 },
+          { key: "total", header: "Total", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (o) => "KSh " + (o.total_amount || 0).toLocaleString() },
+          {
+            key: "status",
+            header: "Status",
+            render: (o) => <Pill tone={statusTone(o.status)}>{o.status}</Pill>,
+            filter: {
+              label: "Status",
+              values: statusFilter,
+              onValuesChange: setStatusFilter,
+              options: facetOptions(orders, (o) => o.status),
+            },
+          },
+          {
+            key: "actions",
+            header: "Actions",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (o) => (
+              <div className="flex items-center justify-end gap-1">
+                <button onClick={() => setSelectedOrder(o)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors" title="View"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                {o.status === "draft" && (
+                  <button onClick={() => markSent(o)} className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors" title="Send to supplier"><Mail className="w-3.5 h-3.5 text-primary" /></button>
+                )}
+                {o.status !== "received" && o.status !== "cancelled" && (
+                  <button onClick={() => markReceived(o)} className="p-1.5 rounded-lg hover:bg-success/10 transition-colors" title="Mark received"><Check className="w-3.5 h-3.5 text-success" /></button>
+                )}
+              </div>
+            ),
+          },
+        ]}
+        renderCard={(o) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[12.5px] font-semibold truncate">{o.po_number}</p>
+              <p className="text-[12.5px] truncate">{o.supplier_name}</p>
+              <p className="text-[11.5px] text-muted-foreground">{moment(o.created_date).format("DD MMM YYYY")} · {o.items?.length || 0} items</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold tabular-nums">KSh {(o.total_amount || 0).toLocaleString()}</p>
+              <Pill tone={statusTone(o.status)}>{o.status}</Pill>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No orders found</div>}
+      />
 
       {/* Create PO Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>

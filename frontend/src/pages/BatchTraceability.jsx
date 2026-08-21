@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Search, AlertTriangle, History, Package, Truck, MapPin, Calendar, TrendingDown, RotateCcw, SlidersHorizontal, ArrowRight, XCircle, CheckCircle2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PageHeader from "@/components/shared/PageHeader";
@@ -10,7 +10,6 @@ import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
 import moment from "moment";
 
-const cardClass = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 const statusTone = (status) => ({
   available: "success",
@@ -23,8 +22,9 @@ export default function BatchTraceability() {
   const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [expiryFilter, setExpiryFilter] = useState("all");
-  const [supplierFilter, setSupplierFilter] = useState("all");
+  const [expiryFilter, setExpiryFilter] = useState([]);
+  const [supplierFilter, setSupplierFilter] = useState([]);
+  const [btStatusFilter, setBtStatusFilter] = useState([]);
   const [selectedBatch, setSelectedBatch] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -77,9 +77,10 @@ export default function BatchTraceability() {
       b.product_name?.toLowerCase().includes(search.toLowerCase()) ||
       b.batch_no?.toLowerCase().includes(search.toLowerCase()) ||
       b.location?.toLowerCase().includes(search.toLowerCase());
-    const matchExpiry = expiryFilter === "all" || getExpiryStatus(b.expiry_date) === expiryFilter;
-    const matchSupplier = supplierFilter === "all" || b.supplier_name === supplierFilter;
-    return matchSearch && matchExpiry && matchSupplier;
+    const matchExpiry = !expiryFilter.length || expiryFilter.includes(getExpiryStatus(b.expiry_date));
+    const matchSupplier = !supplierFilter.length || supplierFilter.includes(b.supplier_name || "—");
+    const matchStatus = !btStatusFilter.length || btStatusFilter.includes(b.status);
+    return matchSearch && matchExpiry && matchSupplier && matchStatus;
   });
 
   const loadAuditLogs = async (batchId) => {
@@ -134,83 +135,92 @@ export default function BatchTraceability() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search by product, batch no, or location..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <Select value={expiryFilter} onValueChange={setExpiryFilter}>
-          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Expiry</SelectItem>
-            <SelectItem value="ok">Valid (&gt; 90d)</SelectItem>
-            <SelectItem value="warning">Expiring (&lt; 90d)</SelectItem>
-            <SelectItem value="critical">Critical (&lt; 30d)</SelectItem>
-            <SelectItem value="expired">Expired</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={supplierFilter} onValueChange={setSupplierFilter}>
-          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Suppliers</SelectItem>
-            {suppliers.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
       </div>
 
       {/* Table */}
-      <div className={`${cardClass} overflow-hidden`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Batch No</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Supplier</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Received On</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Expiry</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Location</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase min-w-[140px]">Lifecycle</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Available</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No batches found</td></tr>
-              ) : filtered.map(b => {
-                const expiryStatus = getExpiryStatus(b.expiry_date);
-                const lifePercent = getLifecyclePercent(b);
-                return (
-                  <tr key={b.id} className="border-b last:border-0 hover:bg-background cursor-pointer transition-colors" onClick={() => handleRowClick(b)}>
-                    <td className="p-3 font-medium">{b.product_name}</td>
-                    <td className="p-3 font-mono text-xs">{b.batch_no}</td>
-                    <td className="p-3 text-muted-foreground">{b.supplier_name || "—"}</td>
-                    <td className="p-3 text-muted-foreground text-xs">{moment(b.created_date).format("DD MMM YYYY")}</td>
-                    <td className="p-3">
-                      <span className={`flex items-center gap-1 ${expiryStatus === "expired" ? "text-danger" : expiryStatus === "critical" ? "text-warning" : ""}`}>
-                        {expiryStatus !== "ok" && expiryStatus !== "unknown" && <AlertTriangle className="w-3.5 h-3.5" />}
-                        {b.expiry_date ? moment(b.expiry_date).format("MMM YYYY") : "—"}
-                      </span>
-                    </td>
-                    <td className="p-3 text-muted-foreground">{b.location || "—"}</td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 h-2 rounded-full bg-secondary overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${lifecycleBarClass(lifePercent)}`}
-                            style={{ width: `${lifePercent}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-muted-foreground w-8 text-right tabular-nums">{lifePercent}%</span>
-                      </div>
-                    </td>
-                    <td className="p-3 text-right font-semibold tabular-nums">{b.quantity_available || 0}</td>
-                    <td className="p-3">
-                      <Pill tone={statusTone(b.status)}>{b.status}</Pill>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered}
+        onRowClick={(b) => handleRowClick(b)}
+        columns={[
+          { key: "product", header: "Product", className: "font-medium", render: (b) => b.product_name },
+          { key: "batch", header: "Batch No", className: "font-mono text-xs", render: (b) => b.batch_no },
+          {
+            key: "supplier",
+            header: "Supplier",
+            className: "text-muted-foreground",
+            render: (b) => b.supplier_name || "—",
+            filter: {
+              label: "Supplier",
+              values: supplierFilter,
+              onValuesChange: setSupplierFilter,
+              searchable: true,
+              options: facetOptions(batches, (b) => b.supplier_name || "—"),
+            },
+          },
+          { key: "received", header: "Received On", className: "text-muted-foreground text-xs", render: (b) => moment(b.created_date).format("DD MMM YYYY") },
+          {
+            key: "expiry",
+            header: "Expiry",
+            render: (b) => {
+              const st = getExpiryStatus(b.expiry_date);
+              return (
+                <span className={`flex items-center gap-1 ${st === "expired" ? "text-danger" : st === "critical" ? "text-warning" : ""}`}>
+                  {st !== "ok" && st !== "unknown" && <AlertTriangle className="w-3.5 h-3.5" />}
+                  {b.expiry_date ? moment(b.expiry_date).format("MMM YYYY") : "—"}
+                </span>
+              );
+            },
+            filter: {
+              label: "Expiry",
+              values: expiryFilter,
+              onValuesChange: setExpiryFilter,
+              options: facetOptions(batches, (b) => getExpiryStatus(b.expiry_date), (v) => String(v).charAt(0).toUpperCase() + String(v).slice(1)),
+            },
+          },
+          { key: "location", header: "Location", className: "text-muted-foreground", render: (b) => b.location || "—" },
+          {
+            key: "lifecycle",
+            header: "Lifecycle",
+            render: (b) => {
+              const pct = getLifecyclePercent(b);
+              return (
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-2 rounded-full bg-secondary overflow-hidden min-w-[60px]">
+                    <div className={`h-full rounded-full transition-all ${lifecycleBarClass(pct)}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-xs text-muted-foreground w-8 text-right tabular-nums">{pct}%</span>
+                </div>
+              );
+            },
+          },
+          { key: "available", header: "Available", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (b) => b.quantity_available || 0 },
+          {
+            key: "status",
+            header: "Status",
+            render: (b) => <Pill tone={statusTone(b.status)}>{b.status}</Pill>,
+            filter: {
+              label: "Status",
+              values: btStatusFilter,
+              onValuesChange: setBtStatusFilter,
+              options: facetOptions(batches, (b) => b.status),
+            },
+          },
+        ]}
+        renderCard={(b) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{b.product_name}</p>
+              <p className="text-[12px] font-mono text-muted-foreground truncate">{b.batch_no}</p>
+              <p className="text-[11.5px] text-muted-foreground truncate">{b.supplier_name || "—"} · {b.location || "—"}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-bold tabular-nums">{b.quantity_available || 0}</p>
+              <Pill tone={statusTone(b.status)}>{b.status}</Pill>
+            </div>
+          </div>
+        )}
+        empty={<div className="p-8 text-center text-muted-foreground">No batches found</div>}
+      />
 
       {/* Detail Dialog */}
       <BatchDetailDialog

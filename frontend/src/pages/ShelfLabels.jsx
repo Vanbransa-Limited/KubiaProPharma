@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DataTable, { facetOptions } from "@/components/data/DataTable";
 import { db } from "@/api/adapter";
 import { Search, Printer, Tag, Check, Package, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
 import { useToast } from "@/components/ui/use-toast";
 
-const cardClass = "bg-card rounded-2xl border shadow-[0_1px_2px_rgb(60_40_20/0.04),0_12px_28px_-16px_rgb(80_50_20/0.14)]";
 
 export default function ShelfLabels() {
   const [products, setProducts] = useState([]);
@@ -18,6 +18,7 @@ export default function ShelfLabels() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [selected, setSelected] = useState(new Set());
+  const [slCategoryFilter, setSlCategoryFilter] = useState([]);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -44,14 +45,6 @@ export default function ShelfLabels() {
   });
 
   const getStock = (productId) => batches.filter(b => b.product_id === productId && b.quantity_available > 0).reduce((s, b) => s + b.quantity_available, 0);
-
-  const toggleSelect = (id) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
 
   const selectAllVisible = () => {
     if (selected.size === filtered.length) {
@@ -170,52 +163,57 @@ export default function ShelfLabels() {
         </Button>
       </div>
 
-      <div className={`${cardClass} overflow-hidden`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-secondary/60">
-                <th className="w-10 p-3"></th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Product</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">SKU</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Category</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Price</th>
-                <th className="text-right p-3 font-semibold text-muted-foreground text-[11px] uppercase">Stock</th>
-                <th className="text-left p-3 font-semibold text-muted-foreground text-[11px] uppercase">Location</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No products found</td></tr>
-              ) : filtered.map(p => {
-                const stock = getStock(p.id);
-                const isSelected = selected.has(p.id);
-                return (
-                  <tr
-                    key={p.id}
-                    className={`border-b last:border-0 cursor-pointer transition-colors ${isSelected ? "bg-success/10" : "hover:bg-background"}`}
-                    onClick={() => toggleSelect(p.id)}
-                  >
-                    <td className="p-3 text-center">
-                      <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center mx-auto ${isSelected ? "bg-success border-success" : "border-border"}`}>
-                        {isSelected && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                    </td>
-                    <td className="p-3 font-medium">{p.name}</td>
-                    <td className="p-3 font-mono text-xs">{p.sku || "—"}</td>
-                    <td className="p-3"><span className="px-2 py-0.5 rounded-full text-xs bg-secondary">{p.category || "—"}</span></td>
-                    <td className="p-3 text-right font-semibold tabular-nums">KSh {(p.selling_price || 0).toLocaleString()}</td>
-                    <td className="p-3 text-right">
-                      <Pill dot={false} tone={stock > 10 ? "success" : stock > 0 ? "warning" : "danger"} className="tabular-nums">{stock}</Pill>
-                    </td>
-                    <td className="p-3 text-muted-foreground">{p.location || "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={filtered.filter((p) => !slCategoryFilter.length || slCategoryFilter.includes(p.category || "—"))}
+        selection={{
+          selected: [...selected],
+          onChange: (ids) => setSelected(new Set(ids)),
+        }}
+        columns={[
+          { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+          { key: "sku", header: "SKU", className: "font-mono text-xs", render: (p) => p.sku || "—" },
+          {
+            key: "category",
+            header: "Category",
+            render: (p) => <span className="px-2 py-0.5 rounded-full text-xs bg-secondary">{p.category || "—"}</span>,
+            filter: {
+              label: "Category",
+              values: slCategoryFilter,
+              onValuesChange: setSlCategoryFilter,
+              searchable: true,
+              options: facetOptions(products, (p) => p.category || "—"),
+            },
+          },
+          { key: "price", header: "Price", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => "KSh " + (p.selling_price || 0).toLocaleString() },
+          {
+            key: "stock",
+            header: "Stock",
+            headClassName: "text-right",
+            className: "text-right",
+            render: (p) => {
+              const stock = getStock(p.id);
+              return <Pill dot={false} tone={stock > 10 ? "success" : stock > 0 ? "warning" : "danger"} className="tabular-nums">{stock}</Pill>;
+            },
+          },
+          { key: "location", header: "Location", className: "text-muted-foreground", render: (p) => p.location || "—" },
+        ]}
+        renderCard={(p) => {
+          const stock = getStock(p.id);
+          return (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold truncate">{p.name}</p>
+                <p className="text-[12px] font-mono text-muted-foreground truncate">{p.sku || "—"} · {p.category || "—"}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="font-bold tabular-nums">KSh {(p.selling_price || 0).toLocaleString()}</p>
+                <Pill dot={false} tone={stock > 10 ? "success" : stock > 0 ? "warning" : "danger"} className="tabular-nums">{stock}</Pill>
+              </div>
+            </div>
+          );
+        }}
+        empty={<div className="p-8 text-center text-muted-foreground">No products found</div>}
+      />
 
       {/* Preview of selected label count */}
       {selected.size > 0 && (
