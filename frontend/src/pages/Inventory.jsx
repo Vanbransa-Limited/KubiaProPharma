@@ -147,7 +147,7 @@ export default function Inventory() {
       <DataTable
         rows={filtered}
         columns={[
-          { key: "product", header: "Product", className: "font-medium", render: (b) => b.product_name },
+          { key: "product", grow: true, header: "Product", className: "font-medium", render: (b) => b.product_name },
           {
             key: "batch",
             header: "Batch No",

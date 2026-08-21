@@ -93,7 +93,7 @@ export default function Expenses() {
               options: facetOptions(expenses, (e) => e.category, (v) => v.charAt(0).toUpperCase() + v.slice(1)),
             },
           },
-          { key: "description", header: "Description", render: (e) => e.description || "—" },
+          { key: "description", grow: true, header: "Description", render: (e) => e.description || "—" },
           { key: "vendor", header: "Vendor", className: "text-muted-foreground", render: (e) => e.vendor || "—" },
           {
             key: "amount",

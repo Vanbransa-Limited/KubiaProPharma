@@ -188,7 +188,7 @@ export default function StockTake() {
       <DataTable
         rows={loading ? [] : filtered}
         columns={[
-          { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+          { key: "name", grow: true, header: "Product", className: "font-medium", render: (p) => p.name },
           { key: "sku", header: "SKU", className: "text-muted-foreground", render: (p) => p.sku || "—" },
           {
             key: "category",

@@ -96,7 +96,7 @@ export default function Suppliers() {
       <DataTable
         rows={filtered}
         columns={[
-          { key: "name", header: "Supplier", className: "font-medium", render: (s) => s.name },
+          { key: "name", grow: true, header: "Supplier", className: "font-medium", render: (s) => s.name },
           { key: "contact", header: "Contact", className: "text-muted-foreground", render: (s) => s.contact_person || "—" },
           { key: "phone", header: "Phone", render: (s) => s.phone },
           { key: "email", header: "Email", className: "text-muted-foreground", render: (s) => s.email || "—" },

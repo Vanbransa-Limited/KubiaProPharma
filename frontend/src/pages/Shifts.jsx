@@ -158,7 +158,7 @@ export default function Shifts() {
           (!cashierFilter.length || cashierFilter.includes(s.cashier_name)))}
         columns={[
           {
-            key: "cashier",
+            key: "cashier", grow: true,
             header: "Cashier",
             className: "font-medium",
             render: (s) => s.cashier_name,

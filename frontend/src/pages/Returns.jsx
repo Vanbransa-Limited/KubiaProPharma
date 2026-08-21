@@ -274,7 +274,7 @@ export default function Returns() {
           rows={filteredSales}
           columns={[
             { key: "inv", header: "Invoice", className: "font-mono text-xs font-medium", render: (s) => s.invoice_number },
-            { key: "customer", header: "Customer", render: (s) => s.customer_name || "Walk-in" },
+            { key: "customer", grow: true, header: "Customer", render: (s) => s.customer_name || "Walk-in" },
             { key: "date", header: "Date", className: "text-muted-foreground", render: (s) => moment(s.created_date).format("DD MMM YYYY") },
             { key: "items", header: "Items", headClassName: "text-right", className: "text-right tabular-nums", render: (s) => s.items?.length || 0 },
             { key: "total", header: "Total", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (s) => "KSh " + (s.grand_total || 0).toLocaleString() },
@@ -341,7 +341,7 @@ export default function Returns() {
         columns={[
           { key: "ret", header: "Return #", className: "font-mono text-xs font-medium", render: (r) => r.return_number },
           { key: "inv", header: "Invoice", className: "font-mono text-xs", render: (r) => r.invoice_number },
-          { key: "customer", header: "Customer", render: (r) => r.customer_name || "Walk-in" },
+          { key: "customer", grow: true, header: "Customer", render: (r) => r.customer_name || "Walk-in" },
           { key: "date", header: "Date", className: "text-muted-foreground", render: (r) => moment(r.created_date).format("DD MMM YYYY") },
           { key: "items", header: "Items", headClassName: "text-right", className: "text-right tabular-nums", render: (r) => r.items?.length || 0 },
           {

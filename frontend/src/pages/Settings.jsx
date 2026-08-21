@@ -96,7 +96,7 @@ export default function Settings() {
               },
               { key: "entity", header: "Entity", render: (log) => log.entity_type },
               { key: "user", header: "User", render: (log) => log.user_name },
-              { key: "details", header: "Details", className: "text-muted-foreground max-w-[320px] truncate", render: (log) => log.details || "—" },
+              { key: "details", grow: true, header: "Details", className: "text-muted-foreground max-w-[320px] truncate", render: (log) => log.details || "—" },
               { key: "time", header: "Time", className: "text-muted-foreground text-xs", render: (log) => moment(log.created_date).format("DD MMM, h:mm A") },
             ]}
             renderCard={(log) => (

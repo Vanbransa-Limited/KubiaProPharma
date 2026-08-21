@@ -318,7 +318,7 @@ Return as JSON with this schema:
                     return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${uc.bg} ${uc.text}`}>{p.urgency}</span>;
                   },
                 },
-                { key: "reason", header: "AI Reasoning", className: "text-xs text-muted-foreground max-w-xs", render: (p) => p.reason },
+                { key: "reason", grow: true, header: "AI Reasoning", className: "text-xs text-muted-foreground max-w-xs", render: (p) => p.reason },
               ]}
               renderCard={(p) => {
                 const uc = urgencyColors[p.urgency] || urgencyColors.low;

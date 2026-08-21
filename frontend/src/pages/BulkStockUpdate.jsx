@@ -237,7 +237,7 @@ export default function BulkStockUpdate() {
           rows={preview}
           rowKey={(row) => `${row.sku}-${row.batch_no}`}
           columns={[
-            { key: "sku", header: "SKU", className: "font-mono text-xs", render: (row) => row.sku },
+            { key: "sku", grow: true, header: "SKU", className: "font-mono text-xs", render: (row) => row.sku },
             { key: "batch", header: "Batch", className: "font-mono text-xs", render: (row) => row.batch_no },
             { key: "qty", header: "Qty", headClassName: "text-right", className: "text-right font-medium tabular-nums", render: (row) => row.quantity_received },
             { key: "expiry", header: "Expiry", className: "text-xs text-muted-foreground", render: (row) => (row.expiry_date ? moment(row.expiry_date).format("MMM YYYY") : "—") },

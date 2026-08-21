@@ -209,7 +209,7 @@ export default function ControlledDrugReport() {
             rows={productBreakdown}
             rowKey={(p) => p.product_name}
             columns={[
-              { key: "product", header: "Product", className: "font-medium", render: (p) => p.product_name },
+              { key: "product", grow: true, header: "Product", className: "font-medium", render: (p) => p.product_name },
               { key: "schedule", header: "Schedule", render: (p) => (p.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{p.cd_schedule.toUpperCase()}</span> : "—") },
               { key: "received", header: "Received", headClassName: "text-right", className: "text-right text-success font-semibold tabular-nums", render: (p) => p.received || "—" },
               { key: "dispensed", header: "Dispensed", headClassName: "text-right", className: "text-right text-primary font-semibold tabular-nums", render: (p) => p.dispensed || "—" },
@@ -269,7 +269,7 @@ export default function ControlledDrugReport() {
             rows={filteredLogs}
             columns={[
               { key: "when", header: "Date/Time", className: "whitespace-nowrap", render: (l) => moment(l.transaction_date).format("DD MMM YYYY HH:mm") },
-              { key: "product", header: "Product", className: "font-medium", render: (l) => l.product_name },
+              { key: "product", grow: true, header: "Product", className: "font-medium", render: (l) => l.product_name },
               { key: "schedule", header: "Schedule", render: (l) => (l.cd_schedule ? <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-foreground text-card">{l.cd_schedule.toUpperCase()}</span> : "—") },
               { key: "batch", header: "Batch", className: "text-muted-foreground", render: (l) => l.batch_no || "—" },
               { key: "type", header: "Type", render: (l) => <Pill tone={TXN_TONES[l.transaction_type] || "muted"}>{l.transaction_type}</Pill> },

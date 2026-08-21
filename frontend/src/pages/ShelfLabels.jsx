@@ -160,7 +160,7 @@ export default function ShelfLabels() {
           onChange: (ids) => setSelected(new Set(ids)),
         }}
         columns={[
-          { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+          { key: "name", grow: true, header: "Product", className: "font-medium", render: (p) => p.name },
           { key: "sku", header: "SKU", className: "font-mono text-xs", render: (p) => p.sku || "—" },
           {
             key: "category",

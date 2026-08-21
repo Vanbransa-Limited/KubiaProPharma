@@ -169,7 +169,7 @@ export default function Finance() {
                 options: facetOptions(inRange, (e) => e.type, (v) => (TYPE_META[v] || {}).label || v),
               },
             },
-            { key: "description", header: "Description", className: "font-medium", render: (e) => e.description },
+            { key: "description", grow: true, header: "Description", className: "font-medium", render: (e) => e.description },
             { key: "category", header: "Category", className: "capitalize text-muted-foreground", render: (e) => e.category },
             {
               key: "amount",

@@ -119,7 +119,7 @@ export default function SupplierPayments() {
           columns={[
             { key: "date", header: "Date", render: (p) => moment(p.payment_date).format("DD MMM YYYY") },
             {
-              key: "supplier",
+              key: "supplier", grow: true,
               header: "Supplier",
               className: "font-medium",
               render: (p) => p.supplier_name,

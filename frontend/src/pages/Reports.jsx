@@ -325,7 +325,7 @@ export default function Reports() {
                   rows={topProducts}
                   rowKey={(p) => p.name}
                   columns={[
-                    { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+                    { key: "name", grow: true, header: "Product", className: "font-medium", render: (p) => p.name },
                     { key: "qty", header: "Qty Sold", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => p.quantity },
                     { key: "revenue", header: "Revenue", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => "KSh " + p.revenue.toLocaleString() },
                   ]}
@@ -438,7 +438,7 @@ export default function Reports() {
                     rows={topOtcProducts}
                     rowKey={(p) => p.name}
                     columns={[
-                      { key: "name", header: "Product", className: "font-medium", render: (p) => p.name },
+                      { key: "name", grow: true, header: "Product", className: "font-medium", render: (p) => p.name },
                       { key: "qty", header: "Qty Sold", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => p.quantity },
                       { key: "revenue", header: "Revenue", headClassName: "text-right", className: "text-right font-semibold tabular-nums", render: (p) => "KSh " + p.revenue.toLocaleString() },
                       { key: "avg", header: "Avg Price", headClassName: "text-right", className: "text-right tabular-nums", render: (p) => "KSh " + Math.round(p.revenue / (p.quantity || 1)).toLocaleString() },

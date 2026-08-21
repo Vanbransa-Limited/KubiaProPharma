@@ -142,7 +142,7 @@ export default function BatchTraceability() {
         rows={filtered}
         onRowClick={(b) => handleRowClick(b)}
         columns={[
-          { key: "product", header: "Product", className: "font-medium", render: (b) => b.product_name },
+          { key: "product", grow: true, header: "Product", className: "font-medium", render: (b) => b.product_name },
           { key: "batch", header: "Batch No", className: "font-mono text-xs", render: (b) => b.batch_no },
           {
             key: "supplier",

@@ -154,7 +154,7 @@ export default function Products() {
         rows={filtered}
         columns={[
           {
-            key: "name",
+            key: "name", grow: true,
             header: "Product",
             render: (p) => (
               <div className="flex items-center gap-2.5">

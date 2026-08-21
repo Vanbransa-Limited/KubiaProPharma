@@ -256,7 +256,7 @@ export default function Dashboard() {
             rows={sales.slice(0, 6)}
             columns={[
               { key: "invoice", header: "Invoice", className: "font-bold", render: (sale) => sale.invoice_number },
-              { key: "customer", header: "Customer", render: (sale) => sale.customer_name || "Walk-in" },
+              { key: "customer", grow: true, header: "Customer", render: (sale) => sale.customer_name || "Walk-in" },
               {
                 key: "method",
                 header: "Method",

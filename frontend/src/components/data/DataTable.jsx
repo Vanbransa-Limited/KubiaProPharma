@@ -32,6 +32,26 @@ export default function DataTable({
   selection,
 }) {
   const filters = columns.filter((c) => c.filter);
+
+  /*
+   * Column widths.
+   *
+   * A `w-full` table with auto layout hands leftover space to whichever column has
+   * the longest content, which is why a list of short invoice numbers and totals
+   * ends up bunched left with the last columns drifting to the right edge.
+   *
+   * Mark one column `grow: true` and it absorbs the slack while the rest shrink to
+   * their content (`w-px` + nowrap is the standard trick). Columns that genuinely
+   * need to wrap opt out with `wrap: true`. If no column claims the slack we leave
+   * the browser's own distribution alone, since shrinking every column would just
+   * bunch the table against the left edge instead.
+   */
+  const hasGrow = columns.some((c) => c.grow);
+  const widthFor = (c) => {
+    if (!hasGrow) return null;
+    if (c.grow) return "w-full";
+    return c.wrap ? null : "w-px whitespace-nowrap";
+  };
   const hasActiveFilter = filters.some((c) => c.filter.values?.length > 0);
 
   const selected = selection?.selected ?? [];
@@ -102,6 +122,7 @@ export default function DataTable({
                   scope="col"
                   className={cn(
                     "px-4 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground",
+                    widthFor(c),
                     c.headClassName,
                   )}
                 >
@@ -130,7 +151,7 @@ export default function DataTable({
                   </td>
                 )}
                 {columns.map((c) => (
-                  <td key={c.key} className={cn("px-4 py-3 align-middle", c.className)}>
+                  <td key={c.key} className={cn("px-4 py-3 align-middle", widthFor(c), c.className)}>
                     {c.render(row)}
                   </td>
                 ))}

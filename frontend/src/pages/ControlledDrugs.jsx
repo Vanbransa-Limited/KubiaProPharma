@@ -115,7 +115,7 @@ export default function ControlledDrugs() {
         columns={[
           { key: "when", header: "Date/Time", className: "whitespace-nowrap", render: (l) => moment(l.transaction_date).format("DD MMM YYYY HH:mm") },
           {
-            key: "product",
+            key: "product", grow: true,
             header: "Product",
             className: "font-medium",
             render: (l) => l.product_name,

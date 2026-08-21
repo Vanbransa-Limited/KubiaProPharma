@@ -166,7 +166,7 @@ export default function TaxReport() {
           rows={stats.byRate}
           rowKey={(r) => String(r.rate)}
           columns={[
-            { key: "rate", header: "Tax Rate", className: "font-medium tabular-nums", render: (r) => r.rate + "%" },
+            { key: "rate", grow: true, header: "Tax Rate", className: "font-medium tabular-nums", render: (r) => r.rate + "%" },
             { key: "taxable", header: "Taxable Amount", headClassName: "text-right", className: "text-right tabular-nums", render: (r) => "KSh " + r.taxable.toLocaleString() },
             { key: "tax", header: "Tax Collected", headClassName: "text-right", className: "text-right font-semibold text-primary tabular-nums", render: (r) => "KSh " + r.tax.toLocaleString() },
             { key: "gross", header: "Gross", headClassName: "text-right", className: "text-right tabular-nums", render: (r) => "KSh " + (r.taxable + r.tax).toLocaleString() },

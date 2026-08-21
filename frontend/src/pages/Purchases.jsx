@@ -155,7 +155,7 @@ export default function Purchases() {
         columns={[
           { key: "po", header: "PO Number", className: "font-mono text-xs font-medium", render: (o) => o.po_number },
           {
-            key: "supplier",
+            key: "supplier", grow: true,
             header: "Supplier",
             render: (o) => o.supplier_name,
             filter: {
