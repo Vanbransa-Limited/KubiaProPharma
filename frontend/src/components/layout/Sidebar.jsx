@@ -55,7 +55,7 @@ const NAV_GROUPS = [
     { label: "Reports", icon: BarChart3, path: "/reports" },
     { label: "Tax Report", icon: Calculator, path: "/tax-report" },
     { label: "Revenue", icon: TrendingUp, path: "/revenue-dashboard" },
-    { label: "Billing", icon: CreditCard, path: "/billing" },
+    { label: "Billing", icon: CreditCard, path: "/settings?s=plan" },
   ] },
 ];
 
@@ -96,7 +96,7 @@ export default function Sidebar({ collapsed = false, onToggle }) {
   const activeKey = useMemo(() => {
     const g = visibleGroups.find((grp) => grp.key && grp.items.some((i) => isActive(i.path)));
     return g ? g.key : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [location.pathname, isPlatformUser, role]);
 
   const [openKey, setOpenKey] = useState(activeKey);

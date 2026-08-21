@@ -53,7 +53,6 @@ const Finance = lazy(() => import('@/pages/Finance'));
 const DemandForecasting = lazy(() => import('@/pages/DemandForecasting'));
 const FileToPDF = lazy(() => import('@/pages/FileToPDF'));
 const Pricing = lazy(() => import('@/pages/Pricing'));
-const Billing = lazy(() => import('@/pages/Billing'));
 const RevenueDashboard = lazy(() => import('@/pages/RevenueDashboard'));
 const PlatformOverview = lazy(() => import('@/pages/PlatformOverview'));
 const PlatformOrganizations = lazy(() => import('@/pages/PlatformOrganizations'));
@@ -157,7 +156,8 @@ const AuthenticatedApp = () => {
             <Route path="/staff" element={<TenantOnly><Staff /></TenantOnly>} />
             <Route path="/demand-forecasting" element={<TenantOnly><DemandForecasting /></TenantOnly>} />
             <Route path="/file-to-pdf" element={<TenantOnly><FileToPDF /></TenantOnly>} />
-            <Route path="/billing" element={<TenantOnly><Billing /></TenantOnly>} />
+            {/* Billing moved into Settings; old links keep working. */}
+            <Route path="/billing" element={<Navigate to="/settings?s=plan" replace />} />
             <Route path="/revenue-dashboard" element={<TenantOnly><RevenueDashboard /></TenantOnly>} />
             <Route path="/finance" element={<TenantOnly><Finance /></TenantOnly>} />
           </Route>
