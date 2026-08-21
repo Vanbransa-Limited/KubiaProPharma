@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/shared/PageHeader";
 import StatStrip from "@/components/shared/StatStrip";
 import Pill from "@/components/shared/Pill";
@@ -20,7 +21,8 @@ export default function Shifts() {
   const [showOpen, setShowOpen] = useState(false);
   const [showClose, setShowClose] = useState(false);
   const [activeShift, setActiveShift] = useState(null);
-  const [openForm, setOpenForm] = useState({ cashier_name: "", opening_float: "" });
+  const [staff, setStaff] = useState([]);
+  const [openForm, setOpenForm] = useState({ cashier_uid: "", cashier_name: "", opening_float: "" });
   const [closeForm, setCloseForm] = useState({ closing_float: "", notes: "" });
   const [closing, setClosing] = useState(false);
   const [viewShift, setViewShift] = useState(null);
@@ -30,11 +32,14 @@ export default function Shifts() {
 
   const load = async () => {
     try {
-      const [s, sl] = await Promise.all([
+      const [s, sl, users] = await Promise.all([
         db.entities.Shift.list("-created_date", 100),
         db.entities.Sale.list("-created_date", 500),
+        db.entities.User.list(),
       ]);
       setShifts(s); setSales(sl);
+      // Only registered, still-active staff may hold a shift.
+      setStaff((users || []).filter((u) => u.status !== "removed"));
       const open = s.find(sh => sh.status === "open");
       setActiveShift(open || null);
     } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
@@ -44,6 +49,7 @@ export default function Shifts() {
   const openShift = async () => {
     try {
       await db.entities.Shift.create({
+        cashier_uid: openForm.cashier_uid,
         cashier_name: openForm.cashier_name,
         start_time: new Date().toISOString(),
         opening_float: parseFloat(openForm.opening_float) || 0,
@@ -51,7 +57,7 @@ export default function Shifts() {
       });
       toast({ title: "Shift opened" });
       setShowOpen(false);
-      setOpenForm({ cashier_name: "", opening_float: "" });
+      setOpenForm({ cashier_uid: "", cashier_name: "", opening_float: "" });
       load();
     } catch (e) { toast({ title: "Error", description: e.message, variant: "destructive" }); }
   };
@@ -181,10 +187,31 @@ export default function Shifts() {
         <DialogContent>
           <DialogHeader><DialogTitle>Open New Shift</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label className="text-xs">Cashier Name</Label><Input value={openForm.cashier_name} onChange={e => setOpenForm({...openForm, cashier_name: e.target.value})} placeholder="e.g. John Doe" /></div>
+            <div>
+              <Label className="text-xs">Cashier</Label>
+              <Select
+                value={openForm.cashier_uid}
+                onValueChange={(uid) => {
+                  const m = staff.find((u) => u.id === uid);
+                  setOpenForm({ ...openForm, cashier_uid: uid, cashier_name: m?.full_name || m?.email || "" });
+                }}
+              >
+                <SelectTrigger><SelectValue placeholder={staff.length ? "Select a staff member" : "No staff registered"} /></SelectTrigger>
+                <SelectContent>
+                  {staff.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.full_name || u.email}{u.role ? ` — ${u.role}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {!staff.length && (
+                <p className="text-xs text-muted-foreground mt-1">Invite staff on the Staff page before opening a shift.</p>
+              )}
+            </div>
             <div><Label className="text-xs">Opening Cash Float (KSh)</Label><Input type="number" value={openForm.opening_float} onChange={e => setOpenForm({...openForm, opening_float: e.target.value})} placeholder="e.g. 5000" /></div>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setShowOpen(false)}>Cancel</Button><Button onClick={openShift}>Open Shift</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setShowOpen(false)}>Cancel</Button><Button onClick={openShift} disabled={!openForm.cashier_uid}>Open Shift</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

@@ -42,8 +42,6 @@ export default function POS() {
   const [appliedDiscount, setAppliedDiscount] = useState(null);
   const [paymentReference, setPaymentReference] = useState("");
   const [activeShift, setActiveShift] = useState(null);
-  const [expandedId, setExpandedId] = useState(null);
-  const [expandQty, setExpandQty] = useState(1);
   // M-Pesa STK state: idle | sending | waiting | paid | failed
   const [stk, setStk] = useState({ status: "idle" });
   const [phone, setPhone] = useState("");
@@ -411,96 +409,125 @@ export default function POS() {
     <div className="h-screen flex flex-col bg-background">
       <OfflineBanner isOnline={isOnline} pendingCount={pendingCount} syncing={syncing} onSync={syncOfflineSales} />
 
-      {/* Header */}
-      <header className="flex items-center gap-3 px-4 sm:px-5 h-14 border-b bg-card flex-shrink-0">
-        {canBackToDashboard && (
-          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
-            <LayoutDashboard className="w-4 h-4" /> <span className="hidden sm:inline">Dashboard</span>
-          </Link>
-        )}
-        <h1 className="text-lg font-extrabold tracking-tight font-heading">Point of Sale</h1>
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${activeShift ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
-          <Clock3 className="w-3 h-3" />
-          {activeShift ? `Shift open · ${activeShift.cashier_name || "till"}` : "No open shift"}
-        </span>
-        <div className="flex-1" />
-        <div className="relative w-full max-w-sm hidden md:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input ref={searchRef} placeholder="Search or scan…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9" autoFocus />
-        </div>
-        <Button variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => setScannerOpen(true)} title="Scan QR">
-          <Scan className="w-4 h-4" />
-        </Button>
-      </header>
-
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* Product grid — compact, expandable tiles */}
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="relative w-full mb-3 md:hidden">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search or scan…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-10" />
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
-            {filteredProducts.map(p => {
-              const available = availableFor(p.id);
-              const expanded = expandedId === p.id;
-              const batch = fefoBatch(p.id);
-              return (
-                <div
-                  key={p.id}
-                  onClick={() => {
-                    if (available <= 0) return;
-                    setExpandQty(1);
-                    setExpandedId(expanded ? null : p.id);
-                  }}
-                  className={`rounded-2xl border bg-card p-3 transition-all ${
-                    available <= 0 ? "opacity-40 cursor-not-allowed" :
-                    expanded ? "col-span-2 border-primary/50 shadow-md cursor-default" : "cursor-pointer hover:border-primary/40 hover:shadow-sm"
-                  }`}
-                >
-                  <p className="font-semibold text-[12.5px] leading-tight line-clamp-2 min-h-[32px]">{p.name}</p>
-                  <div className="flex items-center justify-between mt-1.5">
-                    <span className="font-extrabold text-[13px] text-primary tabular-nums">{ksh(p.selling_price)}</span>
-                    <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-full ${stockTone(available)}`}>
-                      {available <= 0 ? "Out" : `${available} left`}
-                    </span>
-                  </div>
+        {/* Products — this column owns its top bar so it runs to the top of the screen */}
+        <div className="flex-1 flex flex-col min-h-0">
+          <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-4 pt-3 pb-2.5 flex-shrink-0">
+            {canBackToDashboard ? (
+              <Link
+                to="/dashboard"
+                title="Dashboard"
+                className="w-10 h-10 rounded-xl border grid place-items-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+              </Link>
+            ) : <span />}
 
-                  {expanded && (
-                    <div className="grid grid-cols-[88px_1fr] gap-3 mt-3 pt-3 border-t border-dashed" onClick={e => e.stopPropagation()}>
-                      <div className="w-[88px] h-[88px] rounded-xl bg-gradient-to-br from-primary/15 to-primary/5 grid place-items-center text-primary overflow-hidden">
-                        {p.image_url
-                          ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
-                          : <Pill className="w-8 h-8" />}
-                      </div>
-                      <div className="min-w-0 text-[11.5px]">
-                        {p.generic_name && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Generic</span><b className="truncate">{p.generic_name}</b></div>}
-                        {batch && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Batch</span><b className="truncate">{batch.batch_no} · exp {batch.expiry_date}</b></div>}
-                        {p.location && <div className="flex justify-between gap-2"><span className="text-muted-foreground">Location</span><b>{p.location}</b></div>}
-                        <div className="flex items-center gap-2 mt-2">
-                          <button onClick={() => setExpandQty(q => Math.max(1, q - 1))} className="w-6 h-6 rounded-full border grid place-items-center hover:bg-secondary"><Minus className="w-3 h-3" /></button>
-                          <span className="font-extrabold text-[13px] w-5 text-center tabular-nums">{expandQty}</span>
-                          <button onClick={() => setExpandQty(q => Math.min(available, q + 1))} className="w-6 h-6 rounded-full border-0 grid place-items-center bg-primary text-primary-foreground"><Plus className="w-3 h-3" /></button>
+            <div className="relative w-full max-w-xl mx-auto">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                ref={searchRef}
+                placeholder="Search product here…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="pl-10 h-11 rounded-xl"
+                autoFocus
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${activeShift ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
+                <Clock3 className="w-3 h-3" />
+                {activeShift ? (activeShift.cashier_name || "Shift open") : "No shift"}
+              </span>
+              <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl flex-shrink-0" onClick={() => setScannerOpen(true)} title="Scan QR">
+                <Scan className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-4 pb-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-3">
+              {filteredProducts.map(p => {
+                const available = availableFor(p.id);
+                const batch = fefoBatch(p.id);
+                const line = batch ? cart.find(c => c.batch_id === batch.id) : null;
+                const out = available <= 0;
+                return (
+                  <div
+                    key={p.id}
+                    className={`rounded-2xl border bg-card p-2.5 flex flex-col transition-all ${
+                      out ? "opacity-40" : line ? "border-primary shadow-md" : "hover:border-primary/40 hover:shadow-sm"
+                    }`}
+                  >
+                    <div className="relative aspect-square rounded-xl overflow-hidden bg-gradient-to-br from-primary/15 to-primary/5 grid place-items-center text-primary mb-2">
+                      {p.image_url
+                        ? <img src={p.image_url} alt={p.name} loading="lazy" className="w-full h-full object-cover" />
+                        : <Pill className="w-9 h-9 opacity-60" />}
+                      {(p.is_prescription_required || p.is_controlled) && (
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-warning text-warning-foreground text-[9.5px] font-bold tracking-wide">
+                          Rx
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="font-semibold text-[12.5px] leading-tight line-clamp-2 min-h-[32px]">{p.name}</p>
+
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <span className="font-extrabold text-[13px] text-primary tabular-nums">{ksh(p.selling_price)}</span>
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ${stockTone(available)}`}>
+                        {out ? "Out" : `${available} left`}
+                      </span>
+                    </div>
+
+                    {/* FEFO batch the sale will draw from — kept visible now the tile no longer expands. */}
+                    <p className="text-[10px] text-muted-foreground mt-0.5 truncate min-h-[14px]">
+                      {batch?.expiry_date ? `Exp ${batch.expiry_date}` : ""}
+                    </p>
+
+                    <div className="mt-2">
+                      {line ? (
+                        <div className="flex items-center justify-between gap-2 h-9 px-1.5 rounded-xl border border-primary/50 bg-primary/5">
                           <button
-                            onClick={() => { addToCart(p, expandQty); setExpandedId(null); }}
-                            className="ml-1 h-7 px-3 rounded-lg bg-primary text-primary-foreground text-[11.5px] font-bold shadow-[0_6px_14px_-7px_hsl(24_95%_53%/0.7)]"
+                            onClick={() => (line.quantity <= 1 ? removeFromCart(batch.id) : updateQuantity(batch.id, -1))}
+                            disabled={processing}
+                            className="w-6 h-6 rounded-full grid place-items-center bg-card border hover:bg-secondary disabled:opacity-50"
+                            aria-label={`Reduce ${p.name}`}
                           >
-                            Add to bill
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="font-extrabold text-[13px] tabular-nums">{line.quantity}</span>
+                          <button
+                            onClick={() => updateQuantity(batch.id, 1)}
+                            disabled={processing || line.quantity >= available}
+                            className="w-6 h-6 rounded-full grid place-items-center bg-primary text-primary-foreground disabled:opacity-50"
+                            aria-label={`Add another ${p.name}`}
+                          >
+                            <Plus className="w-3 h-3" />
                           </button>
                         </div>
-                      </div>
+                      ) : (
+                        <button
+                          onClick={() => addToCart(p, 1)}
+                          disabled={out || processing}
+                          className="w-full h-9 rounded-xl bg-primary/10 text-primary text-[12px] font-bold hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-50 disabled:hover:bg-primary/10 disabled:hover:text-primary"
+                        >
+                          {out ? "Out of stock" : "Add to cart"}
+                        </button>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          {filteredProducts.length === 0 && (
-            <div className="text-center text-muted-foreground py-20">
-              <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p>No products found</p>
+                  </div>
+                );
+              })}
             </div>
-          )}
+
+            {filteredProducts.length === 0 && (
+              <div className="text-center text-muted-foreground py-20">
+                <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                <p>No products found</p>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Bill rail */}
